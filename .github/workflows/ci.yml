@@ -41,8 +41,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Integratietests (verse preshared key, schone keten)
         run: make integratie
-      - name: Demo (vijf scenario's, bewijstabel, manipulatieproef) op een schone keten
-        run: make demo
+      - name: Verify the Dutch audit trace
+        run: make demo LANGUAGE=nl
+      - name: Verify the English summary on a fresh stack
+        run: make demo LANGUAGE=en
       - name: Logs bij falen
         if: failure()
         run: docker compose logs --no-color | tail -300

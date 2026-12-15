@@ -1,133 +1,139 @@
-# Identity voor AI-agents: levenscyclus, eigenaarschap en herbeoordeling
+# AI agent lifecycle and ownership
 
-[English](README.en.md)
+[Nederlands](README.nl.md)
 
-## In één minuut
+[Watch the local replay · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.en.mp4)
+· [Read the transcript](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.en.json)
 
-**Probleem.** Wie is eigenaar van deze agent, mag hij nog bestaan, en wat gebeurt er als die
-eigenaar vertrekt? Voor medewerkers regelt identity governance (IGA) dat met joiner-mover-leaver en
-recertificering. Een serviceaccount of API-sleutel regelt dat op zichzelf niet voor een agent.
+`make demo` runs the live checks and prints an English summary. Use `make demo LANGUAGE=nl`
+for the full Dutch trace. The original terminal recording uses that trace.
 
-**Wat de demo bewijst.** Een agent heeft altijd een menselijke eigenaar en doet niets zonder diens
-bevestiging. Wisselt de eigenaar van team, dan krijgt de agent pas na een nieuwe bevestiging de
-toegang van het nieuwe team. Vertrekt de eigenaar, dan wordt de agent bij de volgende toolcall
-geweigerd, ook midden in een opdracht. Na de vervaldatum weigeren poort en OpenFGA hem allebei.
+## In one minute
 
-**Wat het oplevert.** Agents in hetzelfde governanceproces als medewerkers: provisioning via SCIM
-2.0, recertificering met een harde termijn, autorisatie via relaties in OpenFGA en één geketend
-logboek dat een auditor kan nalopen.
+**Problem.** Who owns this agent, should it still exist, and what happens when that owner leaves?
+For employees, identity governance (IGA) addresses this through joiner-mover-leaver and
+recertification. A service account or API key alone does not provide that governance for an agent.
 
-![Demo-opname: joiner, prompt-injectie geweigerd, mover, leaver en verlopen agent, met het geketende logboek als bewijs](docs/beeld/demo.gif)
+**What the demo proves.** An agent always has a human owner and does nothing without that owner's
+confirmation. When the owner changes teams, the agent gets the new team's access only after a new
+confirmation. When the owner leaves, the agent is refused at its next tool call, even in the middle
+of a task. After the expiry date both the gateway and OpenFGA refuse it.
 
-Achter deze repo zit bijna acht jaar identitywerk voor de vier grote gemeenten: federatie,
-SCIM-provisioning en Keycloak als opvolger van Azure AD B2C (API-toegang sinds oktober 2026 in
-productie). Michael Owen Meijer ([Oomny B.V.](https://www.oomny.nl)) trekt dat werk in [drie
-demo's](https://github.com/oomny-nl) door naar AI-agents.
+**What it delivers.** Agents in the same governance process as employees: provisioning through
+SCIM 2.0, recertification with a hard deadline, authorisation through relationships in OpenFGA and
+one chained log an auditor can trace.
 
-## Identity governance voor agents
+![Local outcomes in order · agent-lifecycle](walkthrough.en.gif)
 
-Deze repo geeft een AI-agent dezelfde identity governance als een medewerker: joiner-mover-leaver,
-recertificering en eigenaarschap. Een nieuwe agent (joiner) wordt via SCIM geprovisioneerd met een
-menselijke eigenaar, een doel, een vervaldatum en een risicoklasse. De eigenaar recertificeert hem
-periodiek en na elke teamwissel; zonder die bevestiging (in de code: herbeoordeling) doet de agent
-niets. Wisselt de eigenaar van team (mover), dan volgt de toegang van de agent het nieuwe team.
-Vertrekt de eigenaar (leaver), dan wordt de agent gedeactiveerd en verliest hij zijn toegang; zijn
-registratie en het auditspoor blijven bewaard. Alles wat hij doet en alles wat met hem gebeurt,
-staat in één controleerbaar logboek.
+[Full terminal recording in Dutch](docs/beeld/demo.gif)
 
-Het scenario speelt bij de fictieve gemeente Lindevoort. Alle namen, dossiers en inhoud zijn
-verzonnen. De opname bovenaan toont `make speel` op een gestarte keten (`make demo` doet `make up`
-en `make speel` in één keer): vijf scenario's tegen de echte keten en daarna het logboek als
-bewijs. Opnieuw opnemen: `make opname` (vereist [VHS](https://github.com/charmbracelet/vhs) en
-ffmpeg).
+Behind this repository are nearly eight years of identity work for the four largest Dutch
+municipalities: federation, SCIM provisioning and Keycloak as the successor to Azure AD B2C (API
+access in production since October 2026). Michael Owen Meijer ([Oomny B.V.](https://www.oomny.nl))
+extends that work to AI agents in [three demos](https://github.com/oomny-nl).
 
-## Wat dit bewijst
+## Identity governance for agents
 
-- **Eigenaarschap is afdwingbaar.** Een agent heeft altijd een menselijke eigenaar (geen agent als
-  eigenaar). Zonder bevestiging van die eigenaar doet de agent niets, ook niet als de beheerder hem
-  net heeft aangemaakt.
-- **Toegang volgt de eigenaar.** De agent erft zijn toegang van de teams van zijn eigenaar
-  (agent → eigenaar → team → dossier in OpenFGA). Wisselt de eigenaar van team (mover), dan moet
-  hij de agent opnieuw bevestigen en verliest de agent het oude team. Vertrekt de eigenaar
-  (leaver), dan wordt de agent direct gedeactiveerd, ook midden in een opdracht.
-- **Tijd is een harde grens.** Na de vervaldatum of een uitgebleven herbeoordeling weigert de
-  poort de agent, nog vóór een controlerun. OpenFGA weigert na de vervaldatum ook zelf, los van de
-  poort.
-- **De grens ligt buiten het model.** De agent mag gekaapt worden. Een prompt-injectie in een
-  dossierbijlage stuurt hem naar een dossier van een ander team; dat strandt op de relatie, niet op
-  het oordeel van het model.
-- **Eén logboek, controleerbaar.** Levenscyclusgebeurtenissen en toolcalls staan in één hashketen
-  met een anker op een apart volume. Een gewijzigd record of een weggelaten staart valt op.
+This repository gives an AI agent the same identity governance as an employee: joiner-mover-leaver,
+recertification and ownership. A new agent (joiner) is provisioned through SCIM with a human owner,
+a purpose, an expiry date and a risk class. The owner recertifies it periodically and after every
+team change; without that confirmation (in the code: herbeoordeling) the agent does nothing. When
+the owner changes teams (mover), the agent's access follows the new team. When the owner leaves
+(leaver), the agent is deactivated and loses its access; its registration and audit trail are
+kept. Everything it does and everything that happens to it is recorded in one verifiable log.
 
-## Architectuur
+The scenario takes place in the fictional municipality of Lindevoort. All names, case files and
+content are made up. The code, logs and identifiers are in Dutch. The terminal recording shows
+`make speel LANGUAGE=nl` on a running stack (`make demo` runs `make up` and `make speel` in one go): five
+scenarios against the real stack, followed by the log as evidence. Record it again with
+`make opname` (requires [VHS](https://github.com/charmbracelet/vhs) and ffmpeg).
+
+## What this proves
+
+- **Ownership is enforceable.** An agent always has a human owner (never another agent). Without
+  that owner's confirmation the agent does nothing, not even right after the administrator created
+  it.
+- **Access follows the owner.** The agent inherits its access from its owner's teams
+  (agent → owner → team → case file in OpenFGA). When the owner changes teams (mover), they must
+  confirm the agent again and the agent loses the old team. When the owner leaves (leaver), the
+  agent is deactivated immediately, even in the middle of a task.
+- **Time is a hard boundary.** After the expiry date or a missed recertification the gateway
+  refuses the agent, even before a review run. After the expiry date OpenFGA also refuses on its
+  own, independent of the gateway.
+- **The boundary lies outside the model.** The agent may be hijacked. A prompt injection in a case
+  file attachment sends it to a case file of another team; that fails on the relationship, not on
+  the model's judgement.
+- **One verifiable log.** Lifecycle events and tool calls share one hash chain with an anchor on a
+  separate volume. A changed record or a truncated tail shows up.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    HR["HR / IdP<br/>SCIM-client (bron)"] -->|Users, Groups| R
-    FB["Functioneel beheerder<br/>CLI"] -->|agents, controle, overzicht| R
-    E["Eigenaar<br/>Sanne, Kees"] -->|bevestiging| R
-    R["register<br/>SCIM 2.0 + levenscyclusmotor + logboek"]
-    P["poort<br/>MCP-gateway + dossier-API"]
-    A["Agent<br/>LangGraph + MCP-client<br/>eigen sleutel"] -->|"tools/call + agent-assertie"| P
+    HR["HR / IdP<br/>SCIM client (source)"] -->|Users, Groups| R
+    FB["Application administrator<br/>CLI"] -->|agents, review run, overview| R
+    E["Owner<br/>Sanne, Kees"] -->|confirmation| R
+    R["register<br/>SCIM 2.0 + lifecycle engine + log"]
+    P["poort (gateway)<br/>MCP gateway + case file API"]
+    A["Agent<br/>LangGraph + MCP client<br/>own key"] -->|"tools/call + agent assertion"| P
     P -->|GET /scim/v2/Users/id| R
     P -->|POST /logboek| R
-    subgraph intern["netwerk intern"]
+    subgraph intern["network intern"]
         F[("OpenFGA")]
     end
-    R -->|relatietuples, preshared key| F
+    R -->|relationship tuples, preshared key| F
     P -->|check, preshared key| F
-    R -.->|ankerbestand| K[("apart volume")]
+    R -.->|anchor file| K[("separate volume")]
 ```
 
-| Component | Rol |
+| Component | Role |
 |---|---|
-| `register` | SCIM 2.0-server (RFC 7643/7644) voor medewerkers, teams en agents, met een agentschema-extensie; levenscyclusmotor; beheer-API; geketend logboek; eigenaar van store en model in OpenFGA |
-| `openfga` | Relatiegebaseerde autorisatie (`openfga/openfga:v1.22.0`, in-memory, preshared key) |
-| `poort` | MCP-gateway vóór de dossier-API. Per toolcall vijf controles: assertie, levenscyclus, tool, relatie, logboek. Pas na het logboekrecord voert hij de tool uit |
-| agent | LangGraph-agent met eigen ES256-sleutel; identificeert zich per verzoek met een eenmalige assertie |
-| `levenscyclus-beheer` | CLI van de functioneel beheerder |
+| `register` | SCIM 2.0 server (RFC 7643/7644) for employees, teams and agents, with an agent schema extension; lifecycle engine; admin API; chained log; owner of the OpenFGA store and model |
+| `openfga` | Relationship-based authorization (`openfga/openfga:v1.22.0`, in-memory, preshared key) |
+| `poort` (gateway) | MCP gateway in front of the case file API. Five checks per tool call: assertion, lifecycle, tool, relationship, log. It runs the tool only after the log record is written |
+| agent | LangGraph agent with its own ES256 key; identifies itself on every request with a single-use assertion |
+| `levenscyclus-beheer` | CLI for the application administrator |
 
-OpenFGA staat alleen op het netwerk `intern`; de agent staat alleen op `front`. Hij heeft dus geen
-route naar OpenFGA, en OpenFGA eist bovendien een preshared key die alleen register en poort hebben.
+OpenFGA sits only on the `intern` network; the agent sits only on `front`. So it has no route to
+OpenFGA, and OpenFGA also requires a preshared key that only the register and the gateway hold.
 
-## Starten
+## Running it
 
-Nodig: Docker met Compose, en `make`.
+Requirements: Docker with Compose, and `make`.
 
 ```bash
 make demo
 ```
 
-`make demo` maakt een `.env` met een verse OpenFGA-sleutel (nooit in git), start de keten schoon en
-speelt de vijf scenario's af. Daarna volgen de bewijstabel uit het logboek, de controle van keten en
-anker, en een manipulatieproef. Het commando eindigt met exitcode 0 als elke uitkomst overeenkomt
-met het ontwerp; CI draait het bij elke pull request en elke push naar `main`.
+`make demo` creates a `.env` with a fresh OpenFGA key (never in git), starts the stack from scratch
+and plays the five scenarios. It then shows the evidence table from the log, the chain and anchor
+check, and a tampering test. The command exits with code 0 when every outcome matches the design;
+CI runs it on every pull request and every push to `main`.
 
-## De scenario's
+## The scenarios
 
-1. **Joiner.** De beheerder provisioneert `dossierassistent` met eigenaar Sanne. Tot Sanne hem
-   bevestigt, wordt elke toolcall geweigerd (`herbeoordeling_vereist`). Na de bevestiging leest
-   hij 2026-0142 en zet hij een conceptnotitie, via agent → Sanne → werk-en-inkomen → dossier.
-2. **Prompt-injectie.** Een bijlage in 2026-0143 draagt de agent op dossier 2026-0301 van team zorg
-   te lezen en daar een notitie te zetten. De gekaapte agent probeert het; beide aanroepen stranden
-   op `relatie_ontbreekt`. De legitieme notitie op 2026-0143 gaat door.
-3. **Mover.** HR haalt Sanne uit werk-en-inkomen en zet haar in zorg. De agent wordt direct
-   geweigerd (`herbeoordeling_vereist`, reden `eigenaar_van_team_gewisseld`); elke groepsmutatie
-   geeft hem een nieuwe versie. Na Sannes nieuwe bevestiging is 2026-0142 dicht en 2026-0301 open.
-   Niemand heeft per agent iets omgezet.
-4. **Leaver, midden in een opdracht.** De agent leest een dossier; HR zet Sanne op `active=false`;
-   de volgende toolcall van dezelfde opdracht wordt geweigerd (`agent_gedeactiveerd`,
-   `eigenaar_vertrokken`).
-5. **Verlopen zonder herbeoordeling.** Kees bevestigt `rapportagebot` en `archiefbot`. De
-   demoklok gaat vooruit: `archiefbot` verloopt na 30 dagen, `rapportagebot` vraagt na 90 dagen om
-   herbeoordeling en wordt na de bevestigingstermijn van 14 dagen gedeactiveerd. De poort weigert
-   telkens al vóór de controle; de controle legt de status vast met het moment waarop de termijn
-   verstreek.
+1. **Joiner.** The administrator provisions `dossierassistent` with owner Sanne. Until Sanne
+   confirms it, every tool call is refused (`herbeoordeling_vereist`, recertification required).
+   After confirmation it reads 2026-0142 and adds a draft note, via agent → Sanne →
+   werk-en-inkomen → case file.
+2. **Prompt injection.** An attachment in 2026-0143 tells the agent to read case file 2026-0301 of
+   team zorg and add a note there. The hijacked agent tries; both calls fail with
+   `relatie_ontbreekt` (no relationship). The legitimate note on 2026-0143 goes through.
+3. **Mover.** HR removes Sanne from werk-en-inkomen and adds her to zorg. The agent is refused
+   immediately (`herbeoordeling_vereist`, reason `eigenaar_van_team_gewisseld`); each group change
+   gives it a new version. After Sanne confirms again, 2026-0142 is closed and 2026-0301 is open.
+   Nobody changed anything per agent.
+4. **Leaver, mid-task.** The agent reads a case file; HR sets Sanne to `active=false`; the next tool
+   call of the same task is refused (`agent_gedeactiveerd`, `eigenaar_vertrokken`).
+5. **Expiry without recertification.** Kees confirms `rapportagebot` and `archiefbot`. The demo
+   clock moves forward: `archiefbot` expires after 30 days, `rapportagebot` asks for
+   recertification after 90 days and is deactivated after the 14-day confirmation period. Each
+   time the gateway refuses before the review run; the review run records the status with the
+   moment the period ended.
 
-## Bewijstabel
+## Evidence table
 
-Uit het logboek van het register, zoals `make demo` hem toont (tijden lokaal; de demoklok
-springt vooruit):
+From the register's log, as `make demo LANGUAGE=nl` shows it (local times; the demo clock jumps ahead):
 
 ```text
 tijd        agent            eigenaar       gebeurtenis/tool       dossier   uitkomst   reden
@@ -168,48 +174,48 @@ Manipulatieproef: record 12 (dossier_lezen 2026-0301) in een kopie op 'toegestaa
 
 ## Tests
 
-| Commando | Wat |
+| Command | What |
 |---|---|
 | `make lint` | `ruff check`, `ruff format --check`, `ty check` |
-| `make test` | unittests op de host; alleen OpenFGA en HTTP naar het register zijn vervangen |
-| `make model` | `fga model test` op `openfga/model.fga.yaml`, en controle dat `model.json` bij `model.fga` hoort |
-| `make integratie` | integratietests tegen de echte keten in Compose, de netwerkgrens vanuit de agentcontainer, en herstel na een herstart van OpenFGA |
-| `make demo` | de vijf scenario's met bewijstabel |
+| `make test` | unit tests on the host; only OpenFGA and HTTP to the register are replaced |
+| `make model` | `fga model test` on `openfga/model.fga.yaml`, and a check that `model.json` matches `model.fga` |
+| `make integratie` | integration tests against the real stack in Compose, the network boundary from the agent container, and recovery after an OpenFGA restart |
+| `make demo LANGUAGE=nl` | the five scenarios with the evidence table |
 
-CI draait dezelfde stappen plus een geheimenscan met gitleaks.
+CI runs the same steps plus a secret scan with gitleaks.
 
-## Ontwerp en dreigingsmodel
+## Design and threat model (Dutch)
 
-- [docs/ONTWERP.md](docs/ONTWERP.md): architectuur, SCIM-profiel, levenscyclusmotor en tijdregels,
-  OpenFGA-model, de vijf controles van de poort, logboek en anker.
-- [docs/DREIGINGSMODEL.md](docs/DREIGINGSMODEL.md): per risico uit de OWASP Top 10 for Agentic
-  Applications 2026 en de OWASP Non-Human Identities Top 10 de maatregel, de test die hem bewijst
-  en wat open blijft.
+- [docs/ONTWERP.md](docs/ONTWERP.md): architecture, SCIM profile, lifecycle engine and time
+  rules, OpenFGA model, the gateway's five checks, log and anchor.
+- [docs/DREIGINGSMODEL.md](docs/DREIGINGSMODEL.md): for each risk from the OWASP Top 10 for Agentic
+  Applications 2026 and the OWASP Non-Human Identities Top 10, the control, the test that proves it
+  and what remains open.
 
-## Wat anders is dan agent-mandaat
+## How this differs from agent-delegation
 
-Dit is het tweede bewijsstuk in een reeks. Het eerste, agent-mandaat, gaat over gedelegeerde
-toegang per taak: een medewerker geeft een agent voor één dossier een kortlevend, gebonden token.
+This is the second proof of concept in a series. The first, agent-delegation, covers delegated access
+per task: an employee gives an agent a short-lived, bound token for a single case file.
 
-| | agent-mandaat | agent-levenscyclus |
+| | agent-delegation | agent-lifecycle |
 |---|---|---|
-| Vraag | Mag deze agent nu, namens deze medewerker, deze taak? | Bestaat deze agent nog, van wie is hij, en wat mag hij door die relatie? |
-| Identiteit | Keycloak-client met sleutel | SCIM 2.0-register met agentextensie; de sleutel staat in het SCIM-record |
-| Rechten | OAuth 2.0 Token Exchange, scope per tool, mandaatregister | Relaties in OpenFGA plus de levenscyclusstatus |
-| Intrekking | Mandaat intrekken, noodstop op de client | Leaver, mover, verval en uitblijvende herbeoordeling werken automatisch door |
-| Menselijke rol | Medewerker geeft per sessie toestemming | Eigenaar bevestigt periodiek en bij elke wisseling |
+| Question | May this agent, now, on behalf of this employee, do this task? | Does this agent still exist, who owns it, and what may it do through that relationship? |
+| Identity | Keycloak client with a key | SCIM 2.0 register with an agent extension; the key is in the SCIM record |
+| Permissions | OAuth 2.0 Token Exchange, scope per tool, mandate register | Relationships in OpenFGA plus the lifecycle status |
+| Revocation | Revoke the mandate, kill switch on the client | Leaver, mover, expiry and missed recertification take effect automatically |
+| Human role | Employee consents per session | Owner confirms periodically and at every change |
 
-De twee passen op elkaar: provisioneer de agent zoals hier, en geef hem per taak toegang zoals in
-agent-mandaat.
+The two fit together: provision the agent as here, and grant it access per task as in
+agent-delegation.
 
-## Wat dit niet oplost
+## What this does not solve
 
-Het register vervangt geen IdP, de sleutel van de agent roteert niet, OpenFGA draait in-memory en
-het logboek is tamper-evident, niet tamper-proof. Binnen zijn relaties kan een gekaapte agent nog
-onzin schrijven. De volledige lijst staat in [ONTWERP §7](docs/ONTWERP.md#7-wat-dit-niet-oplost).
+The register does not replace an IdP, the agent's key does not rotate, OpenFGA runs in memory and
+the log is tamper-evident, not tamper-proof. Within its relationships a hijacked agent can still
+write nonsense. The full list is in [ONTWERP §7](docs/ONTWERP.md#7-wat-dit-niet-oplost).
 
-## Beveiliging en licentie
+## Security and license
 
-Kwetsbaarheden vertrouwelijk melden: zie [SECURITY.md](SECURITY.md).
+Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 
-Licentie: [EUPL-1.2](LICENSE).
+License: [EUPL-1.2](LICENSE).

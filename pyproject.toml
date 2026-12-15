@@ -1,7 +1,7 @@
 [project]
-name = "agent-levenscyclus"
+name = "agent-lifecycle"
 version = "0.1.0"
-description = "Levenscyclus en governance van AI-agents als identiteiten: SCIM 2.0, OpenFGA, MCP-gateway, herbeoordeling en een geketend logboek"
+description = "Assign an AI agent to a human owner and check access after a transfer or departure with SCIM and OpenFGA."
 readme = "README.md"
 license = "EUPL-1.2"
 authors = [{ name = "Michael Owen Meijer", email = "michael@oomny.nl" }]

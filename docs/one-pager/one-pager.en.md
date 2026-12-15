@@ -57,4 +57,4 @@ reviews in Entra ID, and Keycloak as the successor to Azure AD B2C (API access i
 October 2026). Since 2026 I have been building AI agents with tool calling and MCP. For employees
 this governance process has been routine for years; this demo applies it to AI agents.
 
-**Repo:** github.com/oomny-nl/agent-levenscyclus · **Site:** www.oomny.nl · **Mail:** michael@oomny.nl
+**Repo:** github.com/oomny-nl/agent-lifecycle · **Site:** www.oomny.nl · **Mail:** michael@oomny.nl

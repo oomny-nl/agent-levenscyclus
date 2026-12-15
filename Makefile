@@ -1,3 +1,5 @@
+LANGUAGE ?= en
+export LANGUAGE
 .PHONY: demo up speel opname integratie test lint model check down
 
 COMPOSE := docker compose --progress quiet
@@ -22,12 +24,12 @@ up: .env
 
 ## speel: speel de scenario's af tegen de draaiende keten
 speel:
-	@$(COMPOSE) run --rm demo
+	@$(COMPOSE) run --rm -e LANGUAGE demo
 
 ## opname: neem de demo op met VHS (demo/demo.tape) en maak er een gif van voor de README
 ## vhs eindigt ook met 0 als de demo crasht: daarom controleert grep de tekstuitvoer van de opname.
 opname: up
-	vhs demo/demo.tape
+	LANGUAGE=nl vhs demo/demo.tape
 	grep -q "Alle scenario's gaven de uitkomst uit het ontwerp" demo/opname.txt
 	! grep -E -q "Traceback|wijkt af van het ontwerp" demo/opname.txt
 	ffmpeg -nostdin -y -loglevel error -i docs/beeld/demo.mp4 \

@@ -1,9 +1,9 @@
 # Ontwerp: levenscyclus en governance van AI-agents als identiteiten
 
-Status: vastgesteld 17-10-2026 (versie 4, na vier reviewrondes). Repo: `agent-levenscyclus`.
+Status: vastgesteld 17-10-2026 (versie 4, na vier reviewrondes). Repo: `agent-lifecycle`.
 Titel README: "Identity voor AI-agents: levenscyclus, eigenaarschap en herbeoordeling".
 
-Dit is het tweede bewijsstuk in een reeks. Het eerste, `agent-mandaat`, gaat over gedelegeerde
+Dit is het tweede bewijsstuk in een reeks. Het eerste, `agent-delegation`, gaat over gedelegeerde
 toegang per taak: een medewerker geeft een agent voor één dossier een kortlevend, gebonden token.
 Dit bewijsstuk gaat over een andere vraag: wie is die agent eigenlijk, wie is ervoor
 verantwoordelijk, hoe lang mag hij bestaan, en wat gebeurt er met hem als zijn eigenaar van
@@ -48,9 +48,9 @@ Agents:
 
 Alle namen, dossiers en inhoud zijn verzonnen.
 
-## 3. Wat is anders dan agent-mandaat
+## 3. Wat is anders dan agent-delegation
 
-| | agent-mandaat | agent-levenscyclus |
+| | agent-delegation | agent-lifecycle |
 |---|---|---|
 | Vraag | Mag deze agent nu, namens deze medewerker, deze taak? | Bestaat deze agent nog, van wie is hij, en wat mag hij door die relatie? |
 | Bron van identiteit | Keycloak-client met sleutel | SCIM 2.0-register met een agentschema-extensie; de sleutel van de agent staat in zijn SCIM-record |
@@ -60,7 +60,7 @@ Alle namen, dossiers en inhoud zijn verzonnen.
 | Audit | Hashketen per toolactie in de API | Eén hashketen voor levenscyclusgebeurtenissen én toolcalls, met anker |
 
 De twee passen op elkaar: in productie provisioneer je de agent zoals hier (eigenaar, verval,
-herbeoordeling) en geef je hem per taak toegang zoals in agent-mandaat. Deze repo bouwt het
+herbeoordeling) en geef je hem per taak toegang zoals in agent-delegation. Deze repo bouwt het
 tokendeel bewust niet opnieuw.
 
 ## 4. Architectuur
@@ -426,7 +426,7 @@ Identiteit van de agent: een zelfondertekende agent-assertie per HTTP-verzoek, i
 clientauthenticatie van RFC 7523 §2.2, maar rechtstreeks bij de MCP-resource in plaats van bij een
 OAuth-autorisatieserver. Het wijkt daarmee bewust af van het standaard MCP-autorisatieprofiel
 (OAuth 2.1 met een autorisatieserver): voor dit bewijsstuk zou een extra autorisatieserver alleen
-het tokendeel van agent-mandaat herhalen. De sleutel die bij provisioning in het SCIM-record is
+het tokendeel van agent-delegation herhalen. De sleutel die bij provisioning in het SCIM-record is
 vastgelegd, is de identiteit; een sleutel buiten het register is niets waard.
 
 Eisen aan de assertie, alle verplicht, de eerste afwijking weigert met `401`:
@@ -504,7 +504,7 @@ neveneffectcontrole biedt de poort `GET /dossiers/{nr}/notities` voor het beheer
 
 ### 4.5 Agent
 
-LangGraph-graaf met een planner en een toolknoop, zoals in agent-mandaat. Het sleutelpaar van de
+LangGraph-graaf met een planner en een toolknoop, zoals in agent-delegation. Het sleutelpaar van de
 agent wordt in de demo gegenereerd door het agentproces; de publieke sleutel gaat als JWK mee in
 de provisioning door de beheerder. De agent kent zijn SCIM-id en zijn privésleutel en niets anders:
 geen token voor het register, geen netwerkroute of sleutel voor OpenFGA. De deterministische planner
@@ -523,7 +523,7 @@ ander verloop op dat dossier is een afwijking.
 Eén append-only hashketen in het register (SQLite), met per record de hash van het vorige record
 (SHA-256 over `vorige || canonieke JSON`). Na elke commit schrijft het register nummer en hash ook
 naar een ankerbestand op een apart volume, zodat ook het weglaten van staartrecords of het legen
-van de tabel opvalt. Dit is het ontwerp uit agent-mandaat, hier met drie soorten records:
+van de tabel opvalt. Dit is het ontwerp uit agent-delegation, hier met drie soorten records:
 
 | `soort` | Geschreven door | Velden |
 |---|---|---|
@@ -672,7 +672,7 @@ Applications (2026) de status "bewezen" (met de test die in CI draait), "gedeelt
 ## 8. Repo en kwaliteit
 
 - Python 3.13, `uv` met exact gepinde versies (`uv.lock`), images op digest, GitHub Actions op
-  commit-SHA. Licentie EUPL-1.2, zoals agent-mandaat.
+  commit-SHA. Licentie EUPL-1.2, zoals agent-delegation.
 - Gates: `ruff check`, `ruff format --check`, `ty check`, `pytest` (unit op de host, integratie in
   Compose tegen OpenFGA, register en poort), `fga model test` op `openfga/model.fga.yaml`,
   `fga model transform` ter controle dat `openfga/model.json` bij `openfga/model.fga` hoort,

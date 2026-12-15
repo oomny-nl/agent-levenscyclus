@@ -3,7 +3,7 @@
 #
 # Twee netwerken: `intern` (OpenFGA, register, poort) en `front` (register, poort, demo). De demo,
 # en dus de agent, heeft geen route naar OpenFGA en geen preshared key.
-name: agent-levenscyclus
+name: agent-lifecycle
 
 x-omgeving: &omgeving
   REGISTER_URL: http://register:8000
@@ -19,7 +19,7 @@ x-omgeving: &omgeving
 
 x-app: &app
   build: .
-  image: agent-levenscyclus:lokaal
+  image: agent-lifecycle:lokaal
 
 x-health: &health
   test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]

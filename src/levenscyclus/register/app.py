@@ -906,7 +906,7 @@ def maak_app(dienst: Dienst) -> FastAPI:
             await dienst.start()
         yield
 
-    app = FastAPI(title="agent-levenscyclus register", lifespan=levensduur)
+    app = FastAPI(title="agent-lifecycle register", lifespan=levensduur)
 
     @app.exception_handler(ScimFout)
     async def scimfout(_: Request, fout: ScimFout) -> Response:

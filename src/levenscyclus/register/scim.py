@@ -750,7 +750,7 @@ def service_provider_config(basis: str) -> dict[str, Any]:
     """ServiceProviderConfig volgens het profiel; `basis` is de externe basis-URL."""
     return {
         "schemas": [URN_SPC],
-        "documentationUri": "https://github.com/oomny-nl/agent-levenscyclus",
+        "documentationUri": "https://github.com/oomny-nl/agent-lifecycle",
         "patch": {"supported": True},
         "bulk": {"supported": False, "maxOperations": 0, "maxPayloadSize": 0},
         "filter": {"supported": True, "maxResults": 200},
