@@ -1,18 +1,14 @@
-# Identiteitsbeheer voor AI-agents: levenscyclus, eigenaarschap en herbeoordeling
+![Oomny · Levenscyclus van agents](assets/cover.nl.svg)
 
-[English](README.md)
+# Wat gebeurt er als de eigenaar van een agent vertrekt?
 
-[Bekijk de lokale proef · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.nl.mp4)
-· [Lees de stappen](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.nl.json)
+[English](README.md) · [Alle demo’s](https://github.com/oomny-nl/identity-2027/blob/main/README.nl.md)
 
-Gebruik `make demo LANGUAGE=nl` voor de Nederlandse samenvatting. Met
-`make demo LANGUAGE=nl SHOW_TRACE=1` zie je ook de technische uitvoer.
-De oudere terminalopname en ontwerpdocumenten gebruiken de oorspronkelijke benamingen.
+Sanne bevestigt dat zij eigenaar is van de assistent. Laat haar van team wisselen en daarna uit dienst gaan terwijl de agent werkt. Controleer de eerstvolgende handeling.
 
-**Een bestaande demo bijwerken?** Het Python-pakket heet nu `lifecycle`.
-De SCIM-uitbreiding en het OpenFGA-model gebruiken Engelse namen. De diensten heten `registry` en `gateway`.
-Gebruik `make integration` voor integratietests en `make play` in een draaiende omgeving.
-Bewaar eerdere logboeken voordat je `make demo` uitvoert. Die opdracht wist de demovolumes.
+[Bekijk de samenvatting · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.nl.mp4) · [Lees de stappen](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.nl.json)
+
+![De stappen van de lokale proef · agent-lifecycle](walkthrough.nl.gif)
 
 ## In één minuut
 
@@ -28,8 +24,6 @@ geweigerd, ook midden in een opdracht. Na de vervaldatum weigeren poort en OpenF
 **Wat het oplevert.** Agents in hetzelfde governanceproces als medewerkers: provisioning via SCIM
 2.0, recertificering met een harde termijn, autorisatie via relaties in OpenFGA en één geketend
 logboek dat een auditor kan nalopen.
-
-![De stappen van de lokale proef · agent-lifecycle](walkthrough.nl.gif)
 
 [Volledige terminalopname](docs/beeld/demo.gif)
 
@@ -105,6 +99,15 @@ OpenFGA staat alleen op het netwerk `internal`; de agent staat alleen op `front`
 route naar OpenFGA, en OpenFGA eist bovendien een preshared key die alleen register en poort hebben.
 
 ## Starten
+
+Gebruik `make demo LANGUAGE=nl` voor de Nederlandse samenvatting. Met
+`make demo LANGUAGE=nl SHOW_TRACE=1` zie je ook de technische uitvoer.
+De oudere terminalopname en ontwerpdocumenten gebruiken de oorspronkelijke benamingen.
+
+**Een bestaande demo bijwerken?** Het Python-pakket heet nu `lifecycle`.
+De SCIM-uitbreiding en het OpenFGA-model gebruiken Engelse namen. De diensten heten `registry` en `gateway`.
+Gebruik `make integration` voor integratietests en `make play` in een draaiende omgeving.
+Bewaar eerdere logboeken voordat je `make demo` uitvoert. Die opdracht wist de demovolumes.
 
 Nodig: Docker met Compose, en `make`.
 

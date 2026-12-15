@@ -1,18 +1,14 @@
-# AI agent lifecycle and ownership
+![Oomny · Agent lifecycle](assets/cover.en.svg)
 
-[Nederlands](README.nl.md)
+# What happens when the agent’s owner leaves?
 
-[Watch the local replay · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.en.mp4)
-· [Read the transcript](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.en.json)
+[Nederlands](README.nl.md) · [All demos](https://github.com/oomny-nl/identity-2027)
 
-`make demo` runs the live checks and prints an English summary. Use `make demo LANGUAGE=nl`
-for the Dutch summary. Add `SHOW_TRACE=1` for the detailed Dutch trace with API identifiers.
-The archived terminal recording and original Dutch design notes use earlier names.
+Sanne confirms ownership of an assistant. Move her to another team, then end her employment while the agent is working. Check the very next action.
 
-**Upgrading an existing lab?** The Python package is now `lifecycle`.
-The SCIM extension and OpenFGA model use English names. The services are `registry` and `gateway`.
-Use `make integration` for integration tests and `make play` on an existing stack.
-Keep any prior audit evidence before running `make demo`, which resets the lab volumes.
+[Watch the summary · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.en.mp4) · [Read the transcript](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.en.json)
+
+![Local outcomes in order · agent-lifecycle](walkthrough.en.gif)
 
 ## In one minute
 
@@ -28,8 +24,6 @@ of a task. After the expiry date both the gateway and OpenFGA refuse it.
 **What it delivers.** Agents in the same governance process as employees: provisioning through
 SCIM 2.0, recertification with a hard deadline, authorization through relationships in OpenFGA and
 one chained log an auditor can trace.
-
-![Local outcomes in order · agent-lifecycle](walkthrough.en.gif)
 
 [Full terminal recording in Dutch](docs/beeld/demo.gif)
 
@@ -104,6 +98,15 @@ OpenFGA sits only on the `internal` network; the agent sits only on `front`. So 
 OpenFGA, and OpenFGA also requires a preshared key that only the registry and the gateway hold.
 
 ## Running it
+
+`make demo` runs the live checks and prints an English summary. Use `make demo LANGUAGE=nl`
+for the Dutch summary. Add `SHOW_TRACE=1` for the detailed Dutch trace with API identifiers.
+The archived terminal recording and original Dutch design notes use earlier names.
+
+**Upgrading an existing lab?** The Python package is now `lifecycle`.
+The SCIM extension and OpenFGA model use English names. The services are `registry` and `gateway`.
+Use `make integration` for integration tests and `make play` on an existing stack.
+Keep any prior audit evidence before running `make demo`, which resets the lab volumes.
 
 Requirements: Docker with Compose, and `make`.
 
