@@ -5,11 +5,7 @@ lang: nl
 
 # Identity governance voor AI-agents
 
-![](../beeld/kop.jpg){.kop}
-
 **Joiner-mover-leaver, recertificering en eigenaarschap voor een AI-agent bij de overheid.**
-
-Michael Owen Meijer, Oomny B.V. · senior identity-architect en AI-engineer voor overheid en cloud
 
 ## Het probleem
 
@@ -49,7 +45,7 @@ bewijstabel uit het logboek, een controle van keten en anker, en een manipulatie
 dreigingsmodel tegen de OWASP Top 10 for Agentic Applications 2026 en de OWASP Non-Human Identities
 Top 10, met per risico de status en de tests. Een eerlijke paragraaf over wat dit niet oplost.
 
-## Waarom van mij
+## Over de maker · Michael Owen Meijer
 
 Identity en security sinds 2011, bijna acht jaar voor de vier grote gemeenten:
 identiteitensynchronisatie met MIM, SCIM-provisioning vanuit de gemeenten, PIM met access reviews in
@@ -57,4 +53,5 @@ Entra ID, en Keycloak als opvolger van Azure AD B2C (API-toegang sinds oktober 2
 Sinds 2026 bouw ik AI-agents met tool calling en MCP. Voor medewerkers is dit governanceproces al
 jaren gewoon; deze demo past het toe op AI-agents.
 
-**Repo:** github.com/oomny-nl/agent-lifecycle · **Site:** www.oomny.nl · **Mail:** michael@oomny.nl
+[Broncode](https://github.com/oomny-nl/agent-lifecycle) · [Website](https://www.oomny.nl)
+· [Contact](mailto:michael@oomny.nl)

@@ -1,4 +1,4 @@
-![Oomny · Agent lifecycle](assets/cover.en.svg)
+![Lindevoort · Agent lifecycle](assets/cover.en.svg)
 
 # What happens when the agent’s owner leaves?
 

@@ -5,11 +5,7 @@ lang: en
 
 # Identity governance for AI agents
 
-![](../beeld/kop.jpg){.kop}
-
 **Joiner-mover-leaver, recertification and ownership for an AI agent in government.**
-
-Michael Owen Meijer, Oomny B.V. · senior identity architect and AI engineer for government and cloud
 
 ## The problem
 
@@ -49,7 +45,7 @@ from the log, a check of chain and anchor, and a tampering test.
 model against the OWASP Top 10 for Agentic Applications 2026 and the OWASP Non-Human Identities Top
 10, with the status and tests for each risk. An honest section on what this does not solve.
 
-## Why me
+## About the author · Michael Owen Meijer
 
 Identity and security since 2011, nearly eight years for the four largest Dutch municipalities:
 identity synchronisation with MIM, SCIM provisioning from the municipalities, PIM with access
@@ -57,4 +53,5 @@ reviews in Entra ID, and Keycloak as the successor to Azure AD B2C (API access i
 October 2026). Since 2026 I have been building AI agents with tool calling and MCP. For employees
 this governance process has been routine for years; this demo applies it to AI agents.
 
-**Repo:** github.com/oomny-nl/agent-lifecycle · **Site:** www.oomny.nl · **Mail:** michael@oomny.nl
+[Source code](https://github.com/oomny-nl/agent-lifecycle) · [Website](https://www.oomny.nl)
+· [Contact](mailto:michael@oomny.nl)

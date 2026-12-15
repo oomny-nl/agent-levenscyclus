@@ -1,4 +1,4 @@
-![Oomny · Levenscyclus van agents](assets/cover.nl.svg)
+![Lindevoort · Levenscyclus van agents](assets/cover.nl.svg)
 
 # Wat gebeurt er als de eigenaar van een agent vertrekt?
 
