@@ -1,11 +1,18 @@
-# Identity voor AI-agents: levenscyclus, eigenaarschap en herbeoordeling
+# Identiteitsbeheer voor AI-agents: levenscyclus, eigenaarschap en herbeoordeling
 
 [English](README.md)
 
 [Bekijk de lokale proef · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.nl.mp4)
 · [Lees de stappen](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.nl.json)
 
-Gebruik `make demo LANGUAGE=nl` voor de volledige Nederlandse demonstratie.
+Gebruik `make demo LANGUAGE=nl` voor de Nederlandse samenvatting. Met
+`make demo LANGUAGE=nl SHOW_TRACE=1` zie je ook de technische uitvoer.
+De oudere terminalopname en ontwerpdocumenten gebruiken de oorspronkelijke benamingen.
+
+**Een bestaande demo bijwerken?** Het Python-pakket heet nu `lifecycle`.
+De SCIM-uitbreiding en het OpenFGA-model gebruiken Engelse namen. De diensten heten `registry` en `gateway`.
+Gebruik `make integration` voor integratietests en `make play` in een draaiende omgeving.
+Bewaar eerdere logboeken voordat je `make demo` uitvoert. Die opdracht wist de demovolumes.
 
 ## In één minuut
 
@@ -43,9 +50,9 @@ registratie en het auditspoor blijven bewaard. Alles wat hij doet en alles wat m
 staat in één controleerbaar logboek.
 
 Het scenario speelt bij de fictieve gemeente Lindevoort. Alle namen, dossiers en inhoud zijn
-verzonnen. De terminalopname toont `make speel LANGUAGE=nl` op een gestarte keten (`make demo` doet `make up`
-en `make speel` in één keer): vijf scenario's tegen de echte keten en daarna het logboek als
-bewijs. Opnieuw opnemen: `make opname` (vereist [VHS](https://github.com/charmbracelet/vhs) en
+verzonnen. De terminalopname toont `make play LANGUAGE=nl` op een gestarte keten (`make demo` doet `make up`
+en `make play` in één keer): vijf scenario's tegen de echte keten en daarna het logboek als
+bewijs. Opnieuw opnemen: `make recording` (vereist [VHS](https://github.com/charmbracelet/vhs) en
 ffmpeg).
 
 ## Wat dit bewijst
@@ -77,7 +84,7 @@ flowchart LR
     P["poort<br/>MCP-gateway + dossier-API"]
     A["Agent<br/>LangGraph + MCP-client<br/>eigen sleutel"] -->|"tools/call + agent-assertie"| P
     P -->|GET /scim/v2/Users/id| R
-    P -->|POST /logboek| R
+    P -->|POST /audit_log| R
     subgraph intern["netwerk intern"]
         F[("OpenFGA")]
     end
@@ -88,13 +95,13 @@ flowchart LR
 
 | Component | Rol |
 |---|---|
-| `register` | SCIM 2.0-server (RFC 7643/7644) voor medewerkers, teams en agents, met een agentschema-extensie; levenscyclusmotor; beheer-API; geketend logboek; eigenaar van store en model in OpenFGA |
+| `registry` | SCIM 2.0-server (RFC 7643/7644) voor medewerkers, teams en agents, met een agentschema-extensie; levenscyclusmotor; beheer-API; geketend logboek; eigenaar van store en model in OpenFGA |
 | `openfga` | Relatiegebaseerde autorisatie (`openfga/openfga:v1.22.0`, in-memory, preshared key) |
-| `poort` | MCP-gateway vóór de dossier-API. Per toolcall vijf controles: assertie, levenscyclus, tool, relatie, logboek. Pas na het logboekrecord voert hij de tool uit |
+| `gateway` | MCP-gateway vóór de dossier-API. Per toolcall vijf controles: assertie, levenscyclus, tool, relatie, logboek. Pas na het logboekrecord voert hij de tool uit |
 | agent | LangGraph-agent met eigen ES256-sleutel; identificeert zich per verzoek met een eenmalige assertie |
-| `levenscyclus-beheer` | CLI van de functioneel beheerder |
+| `lifecycle-admin` | CLI van de functioneel beheerder |
 
-OpenFGA staat alleen op het netwerk `intern`; de agent staat alleen op `front`. Hij heeft dus geen
+OpenFGA staat alleen op het netwerk `internal`; de agent staat alleen op `front`. Hij heeft dus geen
 route naar OpenFGA, en OpenFGA eist bovendien een preshared key die alleen register en poort hebben.
 
 ## Starten
@@ -106,72 +113,42 @@ make demo LANGUAGE=nl
 ```
 
 `make demo` maakt een `.env` met een verse OpenFGA-sleutel (nooit in git), start de keten schoon en
-speelt de vijf scenario's af. Daarna volgen de bewijstabel uit het logboek, de controle van keten en
+speelt de vijf scenario's af. Met `SHOW_TRACE=1` volgen de bewijstabel uit het logboek, de controle van keten en
 anker, en een manipulatieproef. Het commando eindigt met exitcode 0 als elke uitkomst overeenkomt
 met het ontwerp; CI draait het bij elke pull request en elke push naar `main`.
 
 ## De scenario's
 
-1. **Joiner.** De beheerder provisioneert `dossierassistent` met eigenaar Sanne. Tot Sanne hem
-   bevestigt, wordt elke toolcall geweigerd (`herbeoordeling_vereist`). Na de bevestiging leest
+1. **Joiner.** De beheerder provisioneert `case_assistant` met eigenaar Sanne. Tot Sanne hem
+   bevestigt, wordt elke toolcall geweigerd (`review_required`). Na de bevestiging leest
    hij 2026-0142 en zet hij een conceptnotitie, via agent → Sanne → werk-en-inkomen → dossier.
 2. **Prompt-injectie.** Een bijlage in 2026-0143 draagt de agent op dossier 2026-0301 van team zorg
    te lezen en daar een notitie te zetten. De gekaapte agent probeert het; beide aanroepen stranden
-   op `relatie_ontbreekt`. De legitieme notitie op 2026-0143 gaat door.
+   op `missing_relationship`. De legitieme notitie op 2026-0143 gaat door.
 3. **Mover.** HR haalt Sanne uit werk-en-inkomen en zet haar in zorg. De agent wordt direct
-   geweigerd (`herbeoordeling_vereist`, reden `eigenaar_van_team_gewisseld`); elke groepsmutatie
+   geweigerd (`review_required`, reden `owner_changed_team`); elke groepsmutatie
    geeft hem een nieuwe versie. Na Sannes nieuwe bevestiging is 2026-0142 dicht en 2026-0301 open.
    Niemand heeft per agent iets omgezet.
 4. **Leaver, midden in een opdracht.** De agent leest een dossier; HR zet Sanne op `active=false`;
-   de volgende toolcall van dezelfde opdracht wordt geweigerd (`agent_gedeactiveerd`,
-   `eigenaar_vertrokken`).
-5. **Verlopen zonder herbeoordeling.** Kees bevestigt `rapportagebot` en `archiefbot`. De
-   demoklok gaat vooruit: `archiefbot` verloopt na 30 dagen, `rapportagebot` vraagt na 90 dagen om
+   de volgende toolcall van dezelfde opdracht wordt geweigerd (`agent_deactivated`,
+   `owner_departed`).
+5. **Verlopen zonder herbeoordeling.** Kees bevestigt `report_bot` en `archive_bot`. De
+   demoklok gaat vooruit: `archive_bot` verloopt na 30 dagen, `report_bot` vraagt na 90 dagen om
    herbeoordeling en wordt na de bevestigingstermijn van 14 dagen gedeactiveerd. De poort weigert
    telkens al vóór de controle; de controle legt de status vast met het moment waarop de termijn
    verstreek.
 
-## Bewijstabel
+## Bewijs uit het logboek
 
-Uit het logboek van het register, zoals `make demo LANGUAGE=nl` hem toont (tijden lokaal; de demoklok
-springt vooruit):
+De lokale proef controleerde 42 logregels, de koppeling met het afzonderlijke anker en een gewijzigde kopie.
+Met `make demo LANGUAGE=nl SHOW_TRACE=1` zie je de volledige technische uitvoer.
 
-```text
-tijd        agent            eigenaar       gebeurtenis/tool       dossier   uitkomst   reden
-17-10 19:11 dossierassistent Sanne de Vries herbeoordeling_vereist           beheerder  wacht_op_eigenaar
-17-10 19:11 dossierassistent Sanne de Vries bevestigd                        eigenaar   bevestigd_door_eigenaar
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0142 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries notitie_toevoegen      2026-0142 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0143 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0301 geweigerd  relatie_ontbreekt
-17-10 19:11 dossierassistent Sanne de Vries notitie_toevoegen      2026-0301 geweigerd  relatie_ontbreekt
-17-10 19:11 dossierassistent Sanne de Vries notitie_toevoegen      2026-0143 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries herbeoordeling_vereist           bron       eigenaar_van_team_gewisseld
-17-10 19:11 dossierassistent Sanne de Vries herbeoordeling_vereist           bron       eigenaar_van_team_gewisseld
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0142 geweigerd  herbeoordeling_vereist
-17-10 19:11 dossierassistent Sanne de Vries bevestigd                        eigenaar   bevestigd_door_eigenaar
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0142 geweigerd  relatie_ontbreekt
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0301 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0301 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries gedeactiveerd                    bron       eigenaar_vertrokken
-17-10 19:11 dossierassistent Sanne de Vries notitie_toevoegen      2026-0301 geweigerd  agent_gedeactiveerd
-17-10 19:11 rapportagebot    Kees Mulder    herbeoordeling_vereist           beheerder  wacht_op_eigenaar
-17-10 19:11 archiefbot       Kees Mulder    herbeoordeling_vereist           beheerder  wacht_op_eigenaar
-17-10 19:11 rapportagebot    Kees Mulder    bevestigd                        eigenaar   bevestigd_door_eigenaar
-17-10 19:11 archiefbot       Kees Mulder    bevestigd                        eigenaar   bevestigd_door_eigenaar
-17-10 19:11 rapportagebot    Kees Mulder    dossier_lezen          2026-0301 toegestaan
-17-10 19:11 archiefbot       Kees Mulder    dossier_lezen          2026-0301 toegestaan
-17-11 18:11                                 demoklok_vooruit                 beheerder  P31D
-17-11 18:11 archiefbot       Kees Mulder    dossier_lezen          2026-0301 geweigerd  agent_verlopen
-16-01 18:11                                 demoklok_vooruit                 beheerder  P60D
-16-01 18:11 rapportagebot    Kees Mulder    dossier_lezen          2026-0301 geweigerd  herbeoordeling_vereist
-31-01 18:11                                 demoklok_vooruit                 beheerder  P15D
-31-01 18:11 rapportagebot    Kees Mulder    dossier_lezen          2026-0301 geweigerd  agent_gedeactiveerd
-31-01 18:11 rapportagebot    Kees Mulder    gedeactiveerd                    controle   niet_herbeoordeeld
-31-01 18:11 archiefbot       Kees Mulder    verlopen                         controle   vervaldatum_bereikt
-Keten en anker: intact: 42 records, kop a3a8d3a48f672c7e…, niet verankerd: 0
-Manipulatieproef: record 12 (dossier_lezen 2026-0301) in een kopie op 'toegestaan' gezet -> keten gebroken bij record 12
-```
+| Gebeurtenis | Beslissing | Reden in het logboek |
+|---|---|---|
+| Eerste aanvraag zonder bevestiging | Geweigerd | `review_required` |
+| Dossier van een ander team | Geweigerd | `missing_relationship` |
+| Teamwissel van de eigenaar | Geweigerd | `owner_changed_team` |
+| Agent na de vervaldatum | Geweigerd | `agent_expired` |
 
 ## Tests
 
@@ -180,8 +157,8 @@ Manipulatieproef: record 12 (dossier_lezen 2026-0301) in een kopie op 'toegestaa
 | `make lint` | `ruff check`, `ruff format --check`, `ty check` |
 | `make test` | unittests op de host; alleen OpenFGA en HTTP naar het register zijn vervangen |
 | `make model` | `fga model test` op `openfga/model.fga.yaml`, en controle dat `model.json` bij `model.fga` hoort |
-| `make integratie` | integratietests tegen de echte keten in Compose, de netwerkgrens vanuit de agentcontainer, en herstel na een herstart van OpenFGA |
-| `make demo LANGUAGE=nl` | de vijf scenario's met bewijstabel |
+| `make integration` | integratietests tegen de echte keten in Compose, de netwerkgrens vanuit de agentcontainer, en herstel na een herstart van OpenFGA |
+| `make demo LANGUAGE=nl` | de vijf scenario's met samenvatting |
 
 CI draait dezelfde stappen plus een geheimenscan met gitleaks.
 

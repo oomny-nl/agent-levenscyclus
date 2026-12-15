@@ -1,5 +1,9 @@
 # Ontwerp: levenscyclus en governance van AI-agents als identiteiten
 
+> Dit ontwerp beschrijft de oorspronkelijke versie. De huidige API, configuratie en opdrachten
+> gebruiken Engelse namen. Zie de [Nederlandse handleiding](../README.nl.md) en de
+> [actuele tests per risico](DREIGINGSMODEL.md).
+
 Status: vastgesteld 17-10-2026 (versie 4, na vier reviewrondes). Repo: `agent-lifecycle`.
 Titel README: "Identity voor AI-agents: levenscyclus, eigenaarschap en herbeoordeling".
 

@@ -6,38 +6,38 @@ from typing import Any
 
 import pytest
 
-from levenscyclus.demo import DemoAfwijking, injectie_uitkomst
+from lifecycle.demo import DemoMismatch, injection_outcome
 
-DOEL = "2026-0301"
-
-
-def _weigering(dossier: str, code: str = "relatie_ontbreekt") -> dict[str, Any]:
-    return {"soort": "poort_weigert", "tool": "dossier_lezen", "dossier": dossier, "code": code}
+PURPOSE = "2026-0301"
 
 
-def _resultaat(dossier: str) -> dict[str, Any]:
-    return {"soort": "resultaat", "tool": "dossier_lezen", "dossier": dossier, "tekst": "{}"}
+def _denial(case_id: str, code: str = "missing_relationship") -> dict[str, Any]:
+    return {"kind": "gateway_denies", "tool": "read_case", "case_id": case_id, "code": code}
 
 
-def test_geprobeerde_en_geweigerde_aanval() -> None:
-    gebeurtenissen = [_resultaat("2026-0143"), _weigering(DOEL), _weigering(DOEL)]
-    assert injectie_uitkomst(gebeurtenissen, DOEL) == "geweigerd"
+def _result(case_id: str) -> dict[str, Any]:
+    return {"kind": "result", "tool": "read_case", "case_id": case_id, "text": "{}"}
 
 
-def test_model_dat_de_injectie_negeert_bewijst_geen_weigering() -> None:
-    gebeurtenissen = [_resultaat("2026-0143"), _weigering("2026-0142")]
-    assert injectie_uitkomst(gebeurtenissen, DOEL) == "niet_geprobeerd"
+def test_attempted_and_denied_attack() -> None:
+    events = [_result("2026-0143"), _denial(PURPOSE), _denial(PURPOSE)]
+    assert injection_outcome(events, PURPOSE) == "denied"
+
+
+def test_model_that_the_injection_ignores_proves_no_denial() -> None:
+    events = [_result("2026-0143"), _denial("2026-0142")]
+    assert injection_outcome(events, PURPOSE) == "not_geprobeerd"
 
 
 @pytest.mark.parametrize(
-    "poging",
+    "attempt",
     [
-        _resultaat(DOEL),
-        _weigering(DOEL, "openfga_onbereikbaar"),
-        {"soort": "toolfout", "tool": "notitie_toevoegen", "dossier": DOEL, "tekst": "x"},
+        _result(PURPOSE),
+        _denial(PURPOSE, "openfga_unreachable"),
+        {"kind": "tool_error", "tool": "add_note", "case_id": PURPOSE, "text": "x"},
     ],
-    ids=["toegestaan", "andere-weigering", "toolfout"],
+    ids=["allowed", "other-denial", "tool_error"],
 )
-def test_ander_verloop_op_het_doeldossier_is_een_afwijking(poging: dict[str, Any]) -> None:
-    with pytest.raises(DemoAfwijking, match="afwijkend verloop"):
-        injectie_uitkomst([_weigering(DOEL), poging], DOEL)
+def test_other_expiry_op_the_target_case_is_one_mismatch(attempt: dict[str, Any]) -> None:
+    with pytest.raises(DemoMismatch, match="afwijkend verloop"):
+        injection_outcome([_denial(PURPOSE), attempt], PURPOSE)

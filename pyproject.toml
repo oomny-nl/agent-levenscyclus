@@ -25,10 +25,10 @@ dependencies = [
 llm = ["langchain-openai==1.7.3"]
 
 [project.scripts]
-levenscyclus-register = "levenscyclus.register.app:main"
-levenscyclus-poort = "levenscyclus.poort.app:main"
-levenscyclus-beheer = "levenscyclus.beheer_cli:main"
-levenscyclus-demo = "levenscyclus.demo:main"
+lifecycle-registry = "lifecycle.registry.app:main"
+lifecycle-gateway = "lifecycle.gateway.app:main"
+lifecycle-admin = "lifecycle.admin_cli:main"
+lifecycle-demo = "lifecycle.demo:main"
 
 [dependency-groups]
 dev = [
@@ -44,7 +44,7 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/levenscyclus"]
+packages = ["src/lifecycle"]
 
 [tool.ruff]
 line-length = 100
@@ -68,6 +68,7 @@ max-positional-args = 5
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["integratie: draait tegen de echte compose-keten (OpenFGA, register, poort)"]
+markers = ["integration: runs against the local Compose stack (OpenFGA, registry, gateway)"]
 addopts = "-ra"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

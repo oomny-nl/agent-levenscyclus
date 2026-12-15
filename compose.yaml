@@ -1,25 +1,23 @@
-# Lokale demoketen: OpenFGA, register (SCIM + levenscyclus + logboek), poort (MCP-gateway) en, op
-# verzoek, demo en integratietests. Start alles met: make demo
-#
-# Twee netwerken: `intern` (OpenFGA, register, poort) en `front` (register, poort, demo). De demo,
-# en dus de agent, heeft geen route naar OpenFGA en geen preshared key.
+# Start the registry, gateway and OpenFGA with make demo.
+# Only the registry and gateway join the internal network with OpenFGA.
+# The agent runs on the front network without the OpenFGA key.
 name: agent-lifecycle
 
-x-omgeving: &omgeving
-  REGISTER_URL: http://register:8000
-  POORT_URL: http://poort:8000/mcp
+x-environment: &environment
+  REGISTRY_URL: http://registry:8000
+  GATEWAY_URL: http://gateway:8000/mcp
   OPENFGA_URL: http://openfga:8080
   OPENFGA_STORE: lindevoort
-  OPENFGA_MODEL_PAD: /app/openfga/model.json
-  GEHEIMEN_DIR: /geheimen
-  DB_PAD: /data/levenscyclus.db
-  ANKER_PAD: /anker/logboek-anker.log
+  OPENFGA_MODEL_PATH: /app/openfga/model.json
+  LAB_SECRETS_DIR: /lab_secrets
+  DB_PATH: /data/lifecycle.db
+  ANCHOR_PATH: /anchor/audit_log-anchor.log
   MAX_SKEW: "5"
   TZ: Europe/Amsterdam
 
 x-app: &app
   build: .
-  image: agent-lifecycle:lokaal
+  image: agent-lifecycle:local
 
 x-health: &health
   test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
@@ -35,10 +33,10 @@ services:
     environment:
       OPENFGA_DATASTORE_ENGINE: memory
       OPENFGA_AUTHN_METHOD: preshared
-      OPENFGA_AUTHN_PRESHARED_KEYS: ${OPENFGA_PRESHARED_KEY:?Draai make; dat zet de sleutel in .env}
+      OPENFGA_AUTHN_PRESHARED_KEYS: ${OPENFGA_PRESHARED_KEY:?Run make; that zet the key in .env}
       OPENFGA_PLAYGROUND_ENABLED: "false"
       OPENFGA_LOG_FORMAT: json
-    networks: [intern]
+    networks: [internal]
     healthcheck:
       test: ["CMD", "/usr/local/bin/grpc_health_probe", "-addr=openfga:8081"]
       interval: 3s
@@ -46,49 +44,49 @@ services:
       retries: 30
       start_period: 3s
 
-  register:
+  registry:
     <<: *app
-    command: ["levenscyclus-register"]
+    command: ["lifecycle-registry"]
     environment:
-      <<: *omgeving
-      OPENFGA_PRESHARED_KEY: ${OPENFGA_PRESHARED_KEY:?Draai make; dat zet de sleutel in .env}
-      DEMO_KLOK: "1"
+      <<: *environment
+      OPENFGA_PRESHARED_KEY: ${OPENFGA_PRESHARED_KEY:?Run make; that zet the key in .env}
+      DEMO_CLOCK: "1"
     volumes:
-      - geheimen:/geheimen
+      - lab_secrets:/lab_secrets
       - data:/data
-      - anker:/anker
-    networks: [intern, front]
+      - anchor:/anchor
+    networks: [internal, front]
     depends_on:
       openfga:
         condition: service_healthy
     healthcheck: *health
 
-  poort:
+  gateway:
     <<: *app
-    command: ["levenscyclus-poort"]
+    command: ["lifecycle-gateway"]
     environment:
-      <<: *omgeving
-      OPENFGA_PRESHARED_KEY: ${OPENFGA_PRESHARED_KEY:?Draai make; dat zet de sleutel in .env}
-      DB_PAD: /data/poort.db
+      <<: *environment
+      OPENFGA_PRESHARED_KEY: ${OPENFGA_PRESHARED_KEY:?Run make; that zet the key in .env}
+      DB_PATH: /data/gateway.db
     volumes:
-      - geheimen:/geheimen:ro
-      - poortdata:/data
-    networks: [intern, front]
+      - lab_secrets:/lab_secrets:ro
+      - gateway_data:/data
+    networks: [internal, front]
     depends_on:
-      register:
+      registry:
         condition: service_healthy
     healthcheck: *health
 
   demo:
     <<: *app
     profiles: ["demo"]
-    command: ["levenscyclus-demo"]
+    command: ["lifecycle-demo"]
     environment:
-      <<: *omgeving
-      DEMO_BREEDTE: ${DEMO_BREEDTE:-120}
+      <<: *environment
+      DEMO_WIDTH: ${DEMO_WIDTH:-120}
       DEMO_TEMPO: ${DEMO_TEMPO:-0}
-      DEMO_PAUZE: ${DEMO_PAUZE:-0}
-      PLANNER: ${PLANNER:-deterministisch}
+      DEMO_PAUSE: ${DEMO_PAUSE:-0}
+      PLANNER: ${PLANNER:-deterministic}
       AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
       AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}
       AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
@@ -97,37 +95,37 @@ services:
       OPENAI_MODEL: ${OPENAI_MODEL:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     volumes:
-      - geheimen:/geheimen:ro
-      - anker:/anker:ro
+      - lab_secrets:/lab_secrets:ro
+      - anchor:/anchor:ro
     networks: [front]
     depends_on:
-      poort:
+      gateway:
         condition: service_healthy
 
   tests:
     <<: *app
     profiles: ["tests"]
-    command: ["pytest", "-m", "integratie", "-v", "-p", "no:cacheprovider"]
+    command: ["pytest", "-m", "integration", "-v", "-p", "no:cacheprovider"]
     environment:
-      <<: *omgeving
-      OPENFGA_PRESHARED_KEY: ${OPENFGA_PRESHARED_KEY:?Draai make; dat zet de sleutel in .env}
+      <<: *environment
+      OPENFGA_PRESHARED_KEY: ${OPENFGA_PRESHARED_KEY:?Run make; that zet the key in .env}
     volumes:
-      - geheimen:/geheimen:ro
-      - anker:/anker:ro
+      - lab_secrets:/lab_secrets:ro
+      - anchor:/anchor:ro
       - data:/data:ro
-      - proef:/proef
-    networks: [intern, front]
+      - trial:/trial
+    networks: [internal, front]
     depends_on:
-      poort:
+      gateway:
         condition: service_healthy
 
 networks:
-  intern:
+  internal:
   front:
 
 volumes:
-  geheimen:
+  lab_secrets:
   data:
-  anker:
-  poortdata:
-  proef:
+  anchor:
+  gateway_data:
+  trial:

@@ -1,7 +1,7 @@
-# Demo-opname met VHS (https://github.com/charmbracelet/vhs). Maak opnieuw met: make opname
-# De keten draait al (make opname start hem eerst met make up); de opname toont make speel.
+# Demo-opname met VHS (https://github.com/charmbracelet/vhs). Maak opnieuw met: make recording
+# De keten draait al (make recording start hem eerst met make up); de opname toont make play.
 Output docs/beeld/demo.mp4
-Output demo/opname.txt
+Output demo/recording.txt
 Require docker
 Require make
 Set Shell "bash"
@@ -17,10 +17,10 @@ Type "export PS1='$ ' DEMO_TEMPO=0.25 DEMO_PAUZE=3.5 DEMO_BREEDTE=120 && clear"
 Enter
 Sleep 1s
 Show
-Type "# Register, poort en OpenFGA draaien (make up). Speel de vijf scenario's af:"
+Type "# Het register, de toegangspoort en OpenFGA draaien. Speel de scenario's af."
 Enter
 Sleep 1s
-Type "make speel"
+Type "make play LANGUAGE=nl SHOW_TRACE=1"
 Sleep 600ms
 Enter
 Wait@180s /^\$\s*$/

@@ -19,216 +19,220 @@ import httpx2
 import pytest
 from openfga_sdk import ReadRequestTupleKey
 
-from levenscyclus.assertie import Sleutelpaar
-from levenscyclus.beheer import agentresource
-from levenscyclus.config import Instellingen
-from levenscyclus.fga import MAX_PER_WRITE, Fga, FgaFout, FgaIds, Tuple
-from levenscyclus.klok import Klok, iso
-from levenscyclus.register.app import Dienst, maak_app
-from levenscyclus.register.motor import Motor
-from levenscyclus.register.opslag import Opslag
-from levenscyclus.register.scim import URN_AGENT, URN_PATCH
+from lifecycle.admin import agent_resource
+from lifecycle.assertion import KeyPair
+from lifecycle.clock import Clock, iso
+from lifecycle.config import Settings
+from lifecycle.fga import MAX_PER_WRITE, Fga, FgaError, FgaIds, Tuple
+from lifecycle.registry.app import Service, create_app
+from lifecycle.registry.engine import Engine
+from lifecycle.registry.scim import URN_AGENT, URN_PATCH
+from lifecycle.registry.storage import Storage
 
 MODEL = Path(__file__).resolve().parents[2] / "openfga" / "model.json"
 
 
-def _sleutels(tuples: set[Tuple]) -> set[tuple[str, str, str]]:
+def _keys(tuples: set[Tuple]) -> set[tuple[str, str, str]]:
     """De sleutels waarop OpenFGA dubbele tuples herkent: zonder conditie."""
     return {(t.user, t.relation, t.object) for t in tuples}
 
 
-class NepFga(Fga):
+class FakeFga(Fga):
     """OpenFGA als in-memory tuples; `faal` maakt OpenFGA onbereikbaar."""
 
     def __init__(self) -> None:
-        super().__init__("http://openfga.test", "sleutel", FgaIds("store", "model"))
+        super().__init__("http://openfga.test", "key", FgaIds("store", "model"))
         self.tuples: set[Tuple] = set()
-        self.faal = False
-        self.toegestaan = True
+        self.fail = False
+        self.allowed = True
         self.checks: list[tuple[str, str, str]] = []
 
-    def _grens(self) -> None:
-        if self.faal:
-            raise FgaFout("OpenFGA onbereikbaar (test)")
+    def _boundary(self) -> None:
+        if self.fail:
+            raise FgaError("OpenFGA onbereikbaar (test)")
 
-    async def _lees(self, sleutel: ReadRequestTupleKey) -> set[Tuple]:
+    async def _read(self, key: ReadRequestTupleKey) -> set[Tuple]:
         """Zoals de Read-API: zonder object (en dus zonder tuple key) de hele store.
 
         Zoals een netwerkaanroep: de server leest nu, het antwoord komt een beurt later. Zo
         kunnen gelijktijdige verzoeken elkaar tussen lezen en schrijven inhalen.
         """
-        self._grens()
-        obj = sleutel.object
-        gelezen = {
+        self._boundary()
+        obj = key.object
+        read = {
             t
             for t in self.tuples
-            if (sleutel.user is None or t.user == sleutel.user)
-            and (sleutel.relation is None or t.relation == sleutel.relation)
+            if (key.user is None or t.user == key.user)
+            and (key.relation is None or t.relation == key.relation)
             and (
                 obj is None or (t.object.startswith(obj) if obj.endswith(":") else t.object == obj)
             )
         }
         await asyncio.sleep(0)
-        return gelezen
+        return read
 
-    async def _schrijf(self, toevoegen: set[Tuple], verwijderen: set[Tuple]) -> None:
+    async def _write(self, add: set[Tuple], remove: set[Tuple]) -> None:
         """Zoals de Write-API (`openfga/pkg/server/commands/write.go`): hoogstens
         `MAX_PER_WRITE` tuples, geen sleutel dubbel in één write, en met de standaard
         `on_duplicate`/`on_missing` = `error` faalt de hele write op een bestaande tuple of een
         ontbrekende delete. Een sleutel is (user, relatie, object), zonder conditie."""
-        self._grens()
-        if len(toevoegen) + len(verwijderen) > MAX_PER_WRITE:
-            raise FgaFout("OpenFGA-write mislukt: meer dan maxTuplesPerWrite (test)")
-        if _sleutels(toevoegen) & _sleutels(verwijderen):
-            raise FgaFout("OpenFGA-write mislukt: DuplicateTupleInWrite (test)")
-        if _sleutels(toevoegen) & _sleutels(self.tuples):
-            raise FgaFout("OpenFGA-write mislukt: tuple bestaat al (test)")
-        if not verwijderen <= self.tuples:
-            raise FgaFout("OpenFGA-write mislukt: tuple bestaat niet (test)")
-        self.tuples = (self.tuples - verwijderen) | toevoegen
+        self._boundary()
+        if len(add) + len(remove) > MAX_PER_WRITE:
+            raise FgaError("OpenFGA-write mislukt: meer dan maxTuplesPerWrite (test)")
+        if _keys(add) & _keys(remove):
+            raise FgaError("OpenFGA-write mislukt: DuplicateTupleInWrite (test)")
+        if _keys(add) & _keys(self.tuples):
+            raise FgaError("OpenFGA-write mislukt: tuple bestaat al (test)")
+        if not remove <= self.tuples:
+            raise FgaError("OpenFGA-write mislukt: tuple bestaat niet (test)")
+        self.tuples = (self.tuples - remove) | add
 
     async def check(
         self, user: str, relation: str, obj: str, context: dict[str, Any] | None = None
     ) -> bool:
-        self._grens()
+        self._boundary()
         self.checks.append((user, relation, obj))
-        return self.toegestaan
+        return self.allowed
 
 
-def instellingen(tmp_path: Path) -> Instellingen:
+def settings(tmp_path: Path) -> Settings:
     """Instellingen met alle paden in `tmp_path`."""
-    return Instellingen(
-        register_url="http://register.test",
-        poort_url="http://poort.test/mcp",
+    return Settings(
+        registry_url="http://registry.test",
+        gateway_url="http://gateway.test/mcp",
         openfga_url="http://openfga.test",
         openfga_store="test",
-        geheimen_dir=tmp_path / "geheimen",
-        db_pad=tmp_path / "register.db",
-        anker_pad=tmp_path / "anker" / "logboek-anker.log",
+        lab_secrets_dir=tmp_path / "lab_secrets",
+        db_path=tmp_path / "registry.db",
+        anchor_path=tmp_path / "anchor" / "audit_log-anchor.log",
     )
 
 
 @dataclass
-class Register:
+class Registry:
     """Het echte register achter ASGI, met een nep-OpenFGA en tokens per rol."""
 
-    dienst: Dienst
-    fga: NepFga
+    service: Service
+    fga: FakeFga
     http: httpx2.AsyncClient
     tokens: dict[str, str]
 
     @property
-    def motor(self) -> Motor:
-        return self.dienst.m
+    def engine(self) -> Engine:
+        return self.service.m
 
-    def koppen(self, rol: str) -> dict[str, str]:
-        return {"Authorization": f"Bearer {self.tokens[rol]}"}
+    def headers(self, role: str) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.tokens[role]}"}
 
-    async def verzoek(
-        self, methode: str, pad: str, rol: str, body: dict[str, Any] | None = None
+    async def request(
+        self, method: str, path: str, role: str, body: dict[str, Any] | None = None
     ) -> httpx2.Response:
-        return await self.http.request(methode, pad, json=body, headers=self.koppen(rol))
+        return await self.http.request(method, path, json=body, headers=self.headers(role))
 
     async def ok(
-        self, methode: str, pad: str, rol: str, body: dict[str, Any] | None = None
+        self, method: str, path: str, role: str, body: dict[str, Any] | None = None
     ) -> dict[str, Any]:
-        antwoord = await self.verzoek(methode, pad, rol, body)
-        assert antwoord.status_code < 300, antwoord.text
-        return dict(antwoord.json())
+        reply = await self.request(method, path, role, body)
+        assert reply.status_code < 300, reply.text
+        return dict(reply.json())
 
-    async def patch(self, pad: str, rol: str, operaties: list[dict[str, Any]]) -> httpx2.Response:
-        body = {"schemas": [URN_PATCH], "Operations": operaties}
-        return await self.verzoek("PATCH", pad, rol, body)
+    async def patch(
+        self, path: str, role: str, operations: list[dict[str, Any]]
+    ) -> httpx2.Response:
+        body = {"schemas": [URN_PATCH], "Operations": operations}
+        return await self.request("PATCH", path, role, body)
 
-    async def mens(self, naam: str) -> str:
-        user = await self.ok("POST", "/scim/v2/Users", "bron", {"userName": naam})
-        pad = self.dienst.inst.geheimen_dir / "eigenaren" / f"{user['id']}.token"
-        self.tokens[user["id"]] = pad.read_text(encoding="utf-8").strip()
+    async def human(self, name: str) -> str:
+        user = await self.ok("POST", "/scim/v2/Users", "source", {"userName": name})
+        path = self.service.cfg.lab_secrets_dir / "owners" / f"{user['id']}.token"
+        self.tokens[user["id"]] = path.read_text(encoding="utf-8").strip()
         return str(user["id"])
 
-    async def team(self, naam: str, *leden: str) -> str:
-        groep = await self.ok(
+    async def team(self, name: str, *members: str) -> str:
+        group = await self.ok(
             "POST",
             "/scim/v2/Groups",
-            "bron",
-            {"displayName": naam, "members": [{"value": lid} for lid in leden]},
+            "source",
+            {"displayName": name, "members": [{"value": member} for member in members]},
         )
-        return str(groep["id"])
+        return str(group["id"])
 
     async def agent(
-        self, eigenaar: str, dagen: float = 30, *, active: bool = True, **extra: Any
+        self, owner: str, days: float = 30, *, active: bool = True, **extra: Any
     ) -> str:
-        body = agentresource(
+        body = agent_resource(
             f"agent-{len(self.tokens)}",
-            eigenaar,
-            Sleutelpaar.nieuw().publieke_jwk(),
+            owner,
+            KeyPair.new().public_jwk(),
             {
-                "doel": "dossiers samenvatten",
-                "vervaldatum": iso(self.dienst.klok.nu() + timedelta(days=dagen)),
-                "risicoklasse": "laag",
-                "toegestaneTools": ["dossier_lezen"],
+                "purpose": "dossiers samenvatten",
+                "expiry_date": iso(self.service.clock.now() + timedelta(days=days)),
+                "risk_class": "low",
+                "permittedTools": ["read_case"],
                 **extra,
             },
         )
         if not active:
             body["active"] = False
-        return str((await self.ok("POST", "/scim/v2/Users", "beheerder", body))["id"])
+        return str((await self.ok("POST", "/scim/v2/Users", "administrator", body))["id"])
 
     async def record(self, id_: str) -> dict[str, Any]:
-        return await self.ok("GET", f"/scim/v2/Users/{id_}", "beheerder")
+        return await self.ok("GET", f"/scim/v2/Users/{id_}", "administrator")
 
-    async def bevestig(self, id_: str) -> httpx2.Response:
+    async def confirm(self, id_: str) -> httpx2.Response:
         record = await self.record(id_)
-        eigenaar = record[URN_AGENT]["eigenaar"]["value"]
-        return await self.verzoek(
+        owner = record[URN_AGENT]["owner"]["value"]
+        return await self.request(
             "POST",
-            f"/beheer/agents/{id_}/bevestiging",
-            eigenaar,
-            {"doel": record[URN_AGENT]["doel"], "versie": record["meta"]["version"]},
+            f"/admin/agents/{id_}/confirmation",
+            owner,
+            {"purpose": record[URN_AGENT]["purpose"], "version": record["meta"]["version"]},
         )
 
-    def opgeslagen(self, id_: str) -> dict[str, Any]:
+    def saved(self, id_: str) -> dict[str, Any]:
         """Opgeslagen (niet effectief berekende) extensie."""
-        resource = self.dienst.opslag.haal("User", id_)
+        resource = self.service.storage.fetch("User", id_)
         assert resource is not None
         return dict(resource[URN_AGENT])
 
-    def gebeurtenissen(self, id_: str) -> list[str]:
+    def events(self, id_: str) -> list[str]:
         return [
-            r["gebeurtenis"]
-            for r in self.dienst.opslag.logboek()
-            if r["soort"] == "levenscyclus" and r.get("agent") == id_
+            r["event"]
+            for r in self.service.storage.audit_log()
+            if r["kind"] == "lifecycle" and r.get("agent") == id_
         ]
 
 
-class NepDienst(Dienst):
-    """Dienst waarvan `zorg_store` (HTTP naar OpenFGA) de id's van de nep-OpenFGA geeft."""
+class FakeService(Service):
+    """Dienst waarvan `care_store` (HTTP naar OpenFGA) de id's van de nep-OpenFGA geeft."""
 
-    async def _zorg_ids(self) -> FgaIds:
+    async def _care_ids(self) -> FgaIds:
         return self.f.ids
 
 
-def bouw_dienst(tmp_path: Path, fga: NepFga) -> Dienst:
+def build_service(tmp_path: Path, fga: FakeFga) -> Service:
     """Dienst zoals `Dienst.start` hem opzet, maar met de nep-OpenFGA en een demoklok."""
-    inst = instellingen(tmp_path)
-    opslag = Opslag(inst.db_pad, inst.anker_pad, inst.register_url)
-    opslag.verifieer_bij_start()
-    klok = Klok(demostand=True)
+    cfg = settings(tmp_path)
+    storage = Storage(cfg.db_path, cfg.anchor_path, cfg.registry_url)
+    storage.verify_at_start()
+    clock = Clock(demo_mode=True)
     model = json.loads(MODEL.read_text(encoding="utf-8"))
-    dienst = NepDienst(inst, klok, opslag, "sleutel", model)
-    dienst.fga = fga
-    dienst.motor = Motor(opslag, fga, klok, inst)
-    return dienst
+    service = FakeService(cfg, clock, storage, "key", model)
+    service.fga = fga
+    service.engine = Engine(storage, fga, clock, cfg)
+    return service
 
 
 @pytest.fixture
-async def register(tmp_path: Path) -> AsyncIterator[Register]:
-    fga = NepFga()
-    dienst = bouw_dienst(tmp_path, fga)
+async def registry(tmp_path: Path) -> AsyncIterator[Registry]:
+    fga = FakeFga()
+    service = build_service(tmp_path, fga)
     tokens = {
-        rol: dienst.opslag.token_voor(rol, None, dienst.inst.geheimen_dir / f"{rol}.token")
-        for rol in ("bron", "beheerder", "poort")
+        role: service.storage.token_before(
+            role, None, service.cfg.lab_secrets_dir / f"{role}.token"
+        )
+        for role in ("source", "administrator", "gateway")
     }
-    transport = httpx2.ASGITransport(app=maak_app(dienst))
-    async with httpx2.AsyncClient(transport=transport, base_url="http://register.test") as http:
-        yield Register(dienst, fga, http, tokens)
+    transport = httpx2.ASGITransport(app=create_app(service))
+    async with httpx2.AsyncClient(transport=transport, base_url="http://registry.test") as http:
+        yield Registry(service, fga, http, tokens)

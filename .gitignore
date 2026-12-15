@@ -10,13 +10,13 @@ build/
 
 # Lokale geheimen en runtime-data: nooit committen
 .env
-geheimen/
+lab_secrets/
 data/
 *.pem
 *.key
 
 # Tekstuitvoer van make opname (controle, geen bron)
-demo/opname.txt
+demo/recording.txt
 
 # OS
 .DS_Store

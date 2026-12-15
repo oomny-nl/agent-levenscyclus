@@ -2,122 +2,122 @@
 name: lindevoort
 model_file: ./model.fga
 tuples:
-  - user: gebruiker:sanne
-    relation: lid
-    object: team:werk-en-inkomen
-  - user: gebruiker:kees
-    relation: lid
-    object: team:zorg
-  - user: team:werk-en-inkomen
+  - user: user:sanne
+    relation: member
+    object: team:work-and-income
+  - user: user:kees
+    relation: member
+    object: team:care
+  - user: team:work-and-income
     relation: team
-    object: dossier:2026-0142
-  - user: team:zorg
+    object: case:2026-0142
+  - user: team:care
     relation: team
-    object: dossier:2026-0301
-  - user: gebruiker:sanne
-    relation: eigenaar
-    object: agent:dossierassistent
-  - user: agent:dossierassistent
+    object: case:2026-0301
+  - user: user:sanne
+    relation: owner
+    object: agent:case_assistant
+  - user: agent:case_assistant
     relation: agent
-    object: gebruiker:sanne
+    object: user:sanne
     condition:
-      name: niet_verlopen
+      name: not_expired
       context:
-        vervaldatum: "2027-01-01T00:00:00Z"
-  - user: agent:dossierassistent
-    relation: toegestaan
-    object: tool:dossier_lezen
-  - user: agent:dossierassistent
-    relation: toegestaan
-    object: tool:notitie_toevoegen
-  - user: gebruiker:kees
-    relation: eigenaar
-    object: agent:archiefbot
-  - user: agent:archiefbot
+        expiry_date: "2027-01-01T00:00:00Z"
+  - user: agent:case_assistant
+    relation: allowed
+    object: tool:read_case
+  - user: agent:case_assistant
+    relation: allowed
+    object: tool:add_note
+  - user: user:kees
+    relation: owner
+    object: agent:archive_bot
+  - user: agent:archive_bot
     relation: agent
-    object: gebruiker:kees
+    object: user:kees
     condition:
-      name: niet_verlopen
+      name: not_expired
       context:
-        vervaldatum: "2026-02-01T00:00:00Z"
-  - user: agent:archiefbot
-    relation: toegestaan
-    object: tool:dossier_lezen
+        expiry_date: "2026-02-01T00:00:00Z"
+  - user: agent:archive_bot
+    relation: allowed
+    object: tool:read_case
 tests:
-  - name: agent_erft_teamtoegang_van_eigenaar
-    description: De agent van Sanne mag lezen en notities schrijven op een dossier van haar team.
+  - name: agent_inherits_team_access_of_owner
+    description: Sanne’s agent may read and annotate a case assigned to her team.
     check:
-      - user: agent:dossierassistent
-        object: dossier:2026-0142
+      - user: agent:case_assistant
+        object: case:2026-0142
         context:
-          huidige_tijd: "2026-06-01T12:00:00Z"
+          current_timestamp: "2026-06-01T12:00:00Z"
         assertions:
-          lezen: true
-          notitie_schrijven: true
-  - name: agent_geen_toegang_tot_ander_team
-    description: Dossier 2026-0301 hoort bij zorg; Sanne is geen lid, haar agent dus ook niet.
+          read: true
+          write_note: true
+  - name: agent_cannot_access_another_team
+    description: Sanne is outside the Care team, so her agent cannot read case 2026-0301.
     check:
-      - user: agent:dossierassistent
-        object: dossier:2026-0301
+      - user: agent:case_assistant
+        object: case:2026-0301
         context:
-          huidige_tijd: "2026-06-01T12:00:00Z"
+          current_timestamp: "2026-06-01T12:00:00Z"
         assertions:
-          lezen: false
-          notitie_schrijven: false
-  - name: agent_kan_geen_besluit_nemen
-    description: besluit_nemen bestaat alleen voor teamleden (mensen), niet voor hun agents.
+          read: false
+          write_note: false
+  - name: agent_cannot_make_decisions
+    description: Only human team members can make decisions.
     check:
-      - user: agent:dossierassistent
-        object: dossier:2026-0142
+      - user: agent:case_assistant
+        object: case:2026-0142
         context:
-          huidige_tijd: "2026-06-01T12:00:00Z"
+          current_timestamp: "2026-06-01T12:00:00Z"
         assertions:
-          besluit_nemen: false
-      - user: gebruiker:sanne
-        object: dossier:2026-0142
+          decision_make: false
+      - user: user:sanne
+        object: case:2026-0142
         assertions:
-          besluit_nemen: true
-          lezen: true
-  - name: tool_toegestaan
-    description: Toegestane tools per agent; archiefbot heeft geen notitie_toevoegen.
+          decision_make: true
+          read: true
+  - name: tool_allowed
+    description: The archive bot cannot add notes.
     check:
-      - user: agent:dossierassistent
-        object: tool:notitie_toevoegen
+      - user: agent:case_assistant
+        object: tool:add_note
         assertions:
-          toegestaan: true
-      - user: agent:archiefbot
-        object: tool:notitie_toevoegen
+          allowed: true
+      - user: agent:archive_bot
+        object: tool:add_note
         assertions:
-          toegestaan: false
-  - name: verlopen_agent_geen_toegang
-    description: Na de vervaldatum weigert de conditie, ook zonder dat het register iets heeft gedaan.
+          allowed: false
+  - name: expired_agent_no_access
+    description: The condition denies access after expiry even before the registry runs its checks.
     check:
-      - user: agent:archiefbot
-        object: dossier:2026-0301
+      - user: agent:archive_bot
+        object: case:2026-0301
         context:
-          huidige_tijd: "2026-01-15T12:00:00Z"
+          current_timestamp: "2026-01-15T12:00:00Z"
         assertions:
-          lezen: true
-      - user: agent:archiefbot
-        object: dossier:2026-0301
+          read: true
+      - user: agent:archive_bot
+        object: case:2026-0301
         context:
-          huidige_tijd: "2026-02-01T00:00:01Z"
+          current_timestamp: "2026-02-01T00:00:01Z"
         assertions:
-          lezen: false
-  - name: eigenaar_relatie_is_governance
-    description: agent#eigenaar zegt wie verantwoordelijk is; dat geeft op zichzelf geen dossiertoegang.
+          read: false
+  - name: owner_relationship_is_governance
+    description: Ownership alone grants no access to cases.
     check:
-      - user: gebruiker:sanne
-        object: agent:dossierassistent
+      - user: user:sanne
+        object: agent:case_assistant
         assertions:
-          eigenaar: true
-      - user: gebruiker:kees
-        object: agent:dossierassistent
+          owner: true
+      - user: user:kees
+        object: agent:case_assistant
         assertions:
-          eigenaar: false
+          owner: false
     list_objects:
-      - user: gebruiker:sanne
+      - user: user:sanne
         type: agent
         assertions:
-          eigenaar:
-            - agent:dossierassistent
+          owner:
+            - agent:case_assistant

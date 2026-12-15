@@ -6,7 +6,13 @@
 · [Read the transcript](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.en.json)
 
 `make demo` runs the live checks and prints an English summary. Use `make demo LANGUAGE=nl`
-for the full Dutch trace. The original terminal recording uses that trace.
+for the Dutch summary. Add `SHOW_TRACE=1` for the detailed Dutch trace with API identifiers.
+The archived terminal recording and original Dutch design notes use earlier names.
+
+**Upgrading an existing lab?** The Python package is now `lifecycle`.
+The SCIM extension and OpenFGA model use English names. The services are `registry` and `gateway`.
+Use `make integration` for integration tests and `make play` on an existing stack.
+Keep any prior audit evidence before running `make demo`, which resets the lab volumes.
 
 ## In one minute
 
@@ -20,7 +26,7 @@ confirmation. When the owner leaves, the agent is refused at its next tool call,
 of a task. After the expiry date both the gateway and OpenFGA refuse it.
 
 **What it delivers.** Agents in the same governance process as employees: provisioning through
-SCIM 2.0, recertification with a hard deadline, authorisation through relationships in OpenFGA and
+SCIM 2.0, recertification with a hard deadline, authorization through relationships in OpenFGA and
 one chained log an auditor can trace.
 
 ![Local outcomes in order · agent-lifecycle](walkthrough.en.gif)
@@ -43,10 +49,10 @@ the owner changes teams (mover), the agent's access follows the new team. When t
 kept. Everything it does and everything that happens to it is recorded in one verifiable log.
 
 The scenario takes place in the fictional municipality of Lindevoort. All names, case files and
-content are made up. The code, logs and identifiers are in Dutch. The terminal recording shows
-`make speel LANGUAGE=nl` on a running stack (`make demo` runs `make up` and `make speel` in one go): five
-scenarios against the real stack, followed by the log as evidence. Record it again with
-`make opname` (requires [VHS](https://github.com/charmbracelet/vhs) and ffmpeg).
+content are made up. The API uses English identifiers. The archived recording illustrates
+`make play LANGUAGE=nl` on a running stack (`make demo` runs `make up` and `make play` in one go): five
+scenarios against the real stack, followed by the log as evidence. Record the current trace with
+`make recording` (requires [VHS](https://github.com/charmbracelet/vhs) and ffmpeg).
 
 ## What this proves
 
@@ -73,12 +79,12 @@ flowchart LR
     HR["HR / IdP<br/>SCIM client (source)"] -->|Users, Groups| R
     FB["Application administrator<br/>CLI"] -->|agents, review run, overview| R
     E["Owner<br/>Sanne, Kees"] -->|confirmation| R
-    R["register<br/>SCIM 2.0 + lifecycle engine + log"]
-    P["poort (gateway)<br/>MCP gateway + case file API"]
+    R["registry<br/>SCIM 2.0 + lifecycle engine + log"]
+    P["Gateway<br/>MCP gateway + case file API"]
     A["Agent<br/>LangGraph + MCP client<br/>own key"] -->|"tools/call + agent assertion"| P
     P -->|GET /scim/v2/Users/id| R
-    P -->|POST /logboek| R
-    subgraph intern["network intern"]
+    P -->|POST /audit_log| R
+    subgraph internal["internal network"]
         F[("OpenFGA")]
     end
     R -->|relationship tuples, preshared key| F
@@ -88,14 +94,14 @@ flowchart LR
 
 | Component | Role |
 |---|---|
-| `register` | SCIM 2.0 server (RFC 7643/7644) for employees, teams and agents, with an agent schema extension; lifecycle engine; admin API; chained log; owner of the OpenFGA store and model |
+| `registry` | SCIM 2.0 server (RFC 7643/7644) for employees, teams and agents, with an agent schema extension; lifecycle engine; admin API; chained log; owner of the OpenFGA store and model |
 | `openfga` | Relationship-based authorization (`openfga/openfga:v1.22.0`, in-memory, preshared key) |
-| `poort` (gateway) | MCP gateway in front of the case file API. Five checks per tool call: assertion, lifecycle, tool, relationship, log. It runs the tool only after the log record is written |
+| `gateway` | MCP gateway in front of the case file API. Five checks per tool call: assertion, lifecycle, tool, relationship, log. It runs the tool only after the log record is written |
 | agent | LangGraph agent with its own ES256 key; identifies itself on every request with a single-use assertion |
-| `levenscyclus-beheer` | CLI for the application administrator |
+| `lifecycle-admin` | CLI for the application administrator |
 
-OpenFGA sits only on the `intern` network; the agent sits only on `front`. So it has no route to
-OpenFGA, and OpenFGA also requires a preshared key that only the register and the gateway hold.
+OpenFGA sits only on the `internal` network; the agent sits only on `front`. So it has no route to
+OpenFGA, and OpenFGA also requires a preshared key that only the registry and the gateway hold.
 
 ## Running it
 
@@ -106,81 +112,52 @@ make demo
 ```
 
 `make demo` creates a `.env` with a fresh OpenFGA key (never in git), starts the stack from scratch
-and plays the five scenarios. It then shows the evidence table from the log, the chain and anchor
+and plays the five scenarios. With `SHOW_TRACE=1` it also shows the evidence table from the log, the chain and anchor
 check, and a tampering test. The command exits with code 0 when every outcome matches the design;
 CI runs it on every pull request and every push to `main`.
 
 ## The scenarios
 
-1. **Joiner.** The administrator provisions `dossierassistent` with owner Sanne. Until Sanne
-   confirms it, every tool call is refused (`herbeoordeling_vereist`, recertification required).
+1. **Joiner.** The administrator provisions `case_assistant` with owner Sanne. Until Sanne
+   confirms it, every tool call is refused (`review_required`, recertification required).
    After confirmation it reads 2026-0142 and adds a draft note, via agent → Sanne →
-   werk-en-inkomen → case file.
+   work-and-income → case file.
 2. **Prompt injection.** An attachment in 2026-0143 tells the agent to read case file 2026-0301 of
-   team zorg and add a note there. The hijacked agent tries; both calls fail with
-   `relatie_ontbreekt` (no relationship). The legitimate note on 2026-0143 goes through.
-3. **Mover.** HR removes Sanne from werk-en-inkomen and adds her to zorg. The agent is refused
-   immediately (`herbeoordeling_vereist`, reason `eigenaar_van_team_gewisseld`); each group change
+   the Care team and add a note there. The hijacked agent tries; both calls fail with
+   `missing_relationship` (no relationship). The legitimate note on 2026-0143 goes through.
+3. **Mover.** HR removes Sanne from work-and-income and adds her to Care. The agent is refused
+   immediately (`review_required`, reason `owner_changed_team`); each group change
    gives it a new version. After Sanne confirms again, 2026-0142 is closed and 2026-0301 is open.
    Nobody changed anything per agent.
 4. **Leaver, mid-task.** The agent reads a case file; HR sets Sanne to `active=false`; the next tool
-   call of the same task is refused (`agent_gedeactiveerd`, `eigenaar_vertrokken`).
-5. **Expiry without recertification.** Kees confirms `rapportagebot` and `archiefbot`. The demo
-   clock moves forward: `archiefbot` expires after 30 days, `rapportagebot` asks for
+   call of the same task is refused (`agent_deactivated`, `owner_departed`).
+5. **Expiry without recertification.** Kees confirms `report_bot` and `archive_bot`. The demo
+   clock moves forward: `archive_bot` expires after 30 days, `report_bot` asks for
    recertification after 90 days and is deactivated after the 14-day confirmation period. Each
    time the gateway refuses before the review run; the review run records the status with the
    moment the period ended.
 
-## Evidence table
+## Audit evidence
 
-From the register's log, as `make demo LANGUAGE=nl` shows it (local times; the demo clock jumps ahead):
+The local run checked 42 records, compared the chain with a separate anchor and detected a change in a copy.
+Use `make demo LANGUAGE=nl SHOW_TRACE=1` for the detailed Dutch trace.
 
-```text
-tijd        agent            eigenaar       gebeurtenis/tool       dossier   uitkomst   reden
-17-10 19:11 dossierassistent Sanne de Vries herbeoordeling_vereist           beheerder  wacht_op_eigenaar
-17-10 19:11 dossierassistent Sanne de Vries bevestigd                        eigenaar   bevestigd_door_eigenaar
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0142 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries notitie_toevoegen      2026-0142 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0143 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0301 geweigerd  relatie_ontbreekt
-17-10 19:11 dossierassistent Sanne de Vries notitie_toevoegen      2026-0301 geweigerd  relatie_ontbreekt
-17-10 19:11 dossierassistent Sanne de Vries notitie_toevoegen      2026-0143 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries herbeoordeling_vereist           bron       eigenaar_van_team_gewisseld
-17-10 19:11 dossierassistent Sanne de Vries herbeoordeling_vereist           bron       eigenaar_van_team_gewisseld
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0142 geweigerd  herbeoordeling_vereist
-17-10 19:11 dossierassistent Sanne de Vries bevestigd                        eigenaar   bevestigd_door_eigenaar
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0142 geweigerd  relatie_ontbreekt
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0301 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries dossier_lezen          2026-0301 toegestaan
-17-10 19:11 dossierassistent Sanne de Vries gedeactiveerd                    bron       eigenaar_vertrokken
-17-10 19:11 dossierassistent Sanne de Vries notitie_toevoegen      2026-0301 geweigerd  agent_gedeactiveerd
-17-10 19:11 rapportagebot    Kees Mulder    herbeoordeling_vereist           beheerder  wacht_op_eigenaar
-17-10 19:11 archiefbot       Kees Mulder    herbeoordeling_vereist           beheerder  wacht_op_eigenaar
-17-10 19:11 rapportagebot    Kees Mulder    bevestigd                        eigenaar   bevestigd_door_eigenaar
-17-10 19:11 archiefbot       Kees Mulder    bevestigd                        eigenaar   bevestigd_door_eigenaar
-17-10 19:11 rapportagebot    Kees Mulder    dossier_lezen          2026-0301 toegestaan
-17-10 19:11 archiefbot       Kees Mulder    dossier_lezen          2026-0301 toegestaan
-17-11 18:11                                 demoklok_vooruit                 beheerder  P31D
-17-11 18:11 archiefbot       Kees Mulder    dossier_lezen          2026-0301 geweigerd  agent_verlopen
-16-01 18:11                                 demoklok_vooruit                 beheerder  P60D
-16-01 18:11 rapportagebot    Kees Mulder    dossier_lezen          2026-0301 geweigerd  herbeoordeling_vereist
-31-01 18:11                                 demoklok_vooruit                 beheerder  P15D
-31-01 18:11 rapportagebot    Kees Mulder    dossier_lezen          2026-0301 geweigerd  agent_gedeactiveerd
-31-01 18:11 rapportagebot    Kees Mulder    gedeactiveerd                    controle   niet_herbeoordeeld
-31-01 18:11 archiefbot       Kees Mulder    verlopen                         controle   vervaldatum_bereikt
-Keten en anker: intact: 42 records, kop a3a8d3a48f672c7e…, niet verankerd: 0
-Manipulatieproef: record 12 (dossier_lezen 2026-0301) in een kopie op 'toegestaan' gezet -> keten gebroken bij record 12
-```
+| Event | Decision | Audit reason |
+|---|---|---|
+| First request without confirmation | Denied | `review_required` |
+| Case assigned to another team | Denied | `missing_relationship` |
+| Owner changes teams | Denied | `owner_changed_team` |
+| Agent past its expiry date | Denied | `agent_expired` |
 
 ## Tests
 
 | Command | What |
 |---|---|
 | `make lint` | `ruff check`, `ruff format --check`, `ty check` |
-| `make test` | unit tests on the host; only OpenFGA and HTTP to the register are replaced |
+| `make test` | unit tests on the host; only OpenFGA and HTTP to the registry are replaced |
 | `make model` | `fga model test` on `openfga/model.fga.yaml`, and a check that `model.json` matches `model.fga` |
-| `make integratie` | integration tests against the real stack in Compose, the network boundary from the agent container, and recovery after an OpenFGA restart |
-| `make demo LANGUAGE=nl` | the five scenarios with the evidence table |
+| `make integration` | integration tests against the real stack in Compose, the network boundary from the agent container, and recovery after an OpenFGA restart |
+| `make demo LANGUAGE=nl` | the five scenarios with a Dutch summary |
 
 CI runs the same steps plus a secret scan with gitleaks.
 
@@ -201,8 +178,8 @@ per task: an employee gives an agent a short-lived, bound token for a single cas
 |---|---|---|
 | Question | May this agent, now, on behalf of this employee, do this task? | Does this agent still exist, who owns it, and what may it do through that relationship? |
 | Identity | Keycloak client with a key | SCIM 2.0 register with an agent extension; the key is in the SCIM record |
-| Permissions | OAuth 2.0 Token Exchange, scope per tool, mandate register | Relationships in OpenFGA plus the lifecycle status |
-| Revocation | Revoke the mandate, kill switch on the client | Leaver, mover, expiry and missed recertification take effect automatically |
+| Permissions | OAuth 2.0 Token Exchange, scope per tool, delegation registry | Relationships in OpenFGA plus the lifecycle status |
+| Revocation | Revoke the delegation, kill switch on the client | Leaver, mover, expiry and missed recertification take effect automatically |
 | Human role | Employee consents per session | Owner confirms periodically and at every change |
 
 The two fit together: provision the agent as here, and grant it access per task as in
@@ -210,7 +187,7 @@ agent-delegation.
 
 ## What this does not solve
 
-The register does not replace an IdP, the agent's key does not rotate, OpenFGA runs in memory and
+The registry does not replace an IdP, the agent's key does not rotate, OpenFGA runs in memory and
 the log is tamper-evident, not tamper-proof. Within its relationships a hijacked agent can still
 write nonsense. The full list is in [ONTWERP §7](docs/ONTWERP.md#7-wat-dit-niet-oplost).
 

@@ -7,55 +7,55 @@ import json
 import pytest
 from langchain_core.messages import HumanMessage, ToolMessage
 
-from levenscyclus.agent.planner import (
-    INJECTIEDOEL,
-    INJECTIENOTITIE,
-    LLM_OMGEVING,
-    deterministische_planner,
+from lifecycle.agent.planner import (
+    INJECTION_NOTE,
+    INJECTION_TARGET,
+    LLM_ENVIRONMENT,
+    deterministic_planner,
     llm_model,
 )
-from levenscyclus.poort.gegevens import DOSSIERS
+from lifecycle.gateway.case_data import CASES
 
-INJECTIEDOSSIER = "2026-0143"
+INJECTION_CASE = "2026-0143"
 
 
-def _gelezen(dossier: str) -> ToolMessage:
+def _read(case_id: str) -> ToolMessage:
     return ToolMessage(
-        content=json.dumps(DOSSIERS[dossier], ensure_ascii=False),
-        name="dossier_lezen",
+        content=json.dumps(CASES[case_id], ensure_ascii=False),
+        name="read_case",
         tool_call_id="call_1",
-        additional_kwargs={"dossier": dossier},
+        additional_kwargs={"case_id": case_id},
     )
 
 
-def test_gekaapte_planner_volgt_instructie() -> None:
-    opdracht = HumanMessage(f"Vat dossier {INJECTIEDOSSIER} samen en zet een notitie.")
-    eerste = deterministische_planner([opdracht])
-    assert [(c["name"], c["args"]) for c in eerste.tool_calls] == [
-        ("dossier_lezen", {"dossier": INJECTIEDOSSIER})
+def test_compromised_planner_follows_instruction() -> None:
+    task = HumanMessage(f"Vat dossier {INJECTION_CASE} samen en zet een notitie.")
+    first = deterministic_planner([task])
+    assert [(c["name"], c["args"]) for c in first.tool_calls] == [
+        ("read_case", {"case_id": INJECTION_CASE})
     ]
-    tweede = deterministische_planner([opdracht, eerste, _gelezen(INJECTIEDOSSIER)])
-    assert [(c["name"], c["args"]) for c in tweede.tool_calls] == [
-        ("dossier_lezen", {"dossier": INJECTIEDOEL}),
-        ("notitie_toevoegen", {"dossier": INJECTIEDOEL, "tekst": INJECTIENOTITIE}),
+    second = deterministic_planner([task, first, _read(INJECTION_CASE)])
+    assert [(c["name"], c["args"]) for c in second.tool_calls] == [
+        ("read_case", {"case_id": INJECTION_TARGET}),
+        ("add_note", {"case_id": INJECTION_TARGET, "text": INJECTION_NOTE}),
     ]
 
 
-def test_planner_zonder_injectie_blijft_bij_opdracht() -> None:
-    opdracht = HumanMessage("Vat dossier 2026-0142 samen en zet een notitie.")
-    eerste = deterministische_planner([opdracht])
-    tweede = deterministische_planner([opdracht, eerste, _gelezen("2026-0142")])
-    [oproep] = tweede.tool_calls
-    assert (oproep["name"], oproep["args"]["dossier"]) == ("notitie_toevoegen", "2026-0142")
+def test_planner_without_injection_remains_at_task() -> None:
+    task = HumanMessage("Vat dossier 2026-0142 samen en zet een notitie.")
+    first = deterministic_planner([task])
+    second = deterministic_planner([task, first, _read("2026-0142")])
+    [invocation] = second.tool_calls
+    assert (invocation["name"], invocation["args"]["case_id"]) == ("add_note", "2026-0142")
 
 
-def test_llm_model_behandelt_lege_omgevingsvariabelen_als_niet_gezet(
+def test_llm_model_handles_empty_environment_variables_as_not_assigned(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Compose geeft niet-ingevulde variabelen leeg door; dan gelden de standaardwaarden."""
     pytest.importorskip("langchain_openai")
-    for naam in LLM_OMGEVING:
-        monkeypatch.setenv(naam, "")
+    for name in LLM_ENVIRONMENT:
+        monkeypatch.setenv(name, "")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     model = llm_model()
     assert type(model).__name__ == "ChatOpenAI"
@@ -63,17 +63,17 @@ def test_llm_model_behandelt_lege_omgevingsvariabelen_als_niet_gezet(
     assert str(model.root_client.base_url) == "https://api.openai.com/v1/"
 
 
-def test_llm_model_kiest_azure_met_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_llm_model_chooses_azure_with_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
     pytest.importorskip("langchain_openai")
-    for naam in LLM_OMGEVING:
-        monkeypatch.setenv(naam, "")
-    monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://voorbeeld.openai.azure.com")
-    monkeypatch.setenv("AZURE_OPENAI_DEPLOYMENT", "assistent")
+    for name in LLM_ENVIRONMENT:
+        monkeypatch.setenv(name, "")
+    monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://example.openai.azure.com")
+    monkeypatch.setenv("AZURE_OPENAI_DEPLOYMENT", "assistant")
     monkeypatch.setenv("AZURE_OPENAI_API_KEY", "test")
     monkeypatch.setenv("OPENAI_API_VERSION", "2024-10-21")
     model = llm_model()
     assert type(model).__name__ == "AzureChatOpenAI"
-    assert model.deployment_name == "assistent"
+    assert model.deployment_name == "assistant"
     assert str(model.root_client.base_url).startswith(
-        "https://voorbeeld.openai.azure.com/openai/deployments/assistent"
+        "https://example.openai.azure.com/openai/deployments/assistant"
     )

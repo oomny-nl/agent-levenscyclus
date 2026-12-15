@@ -1,3 +1,3 @@
-# Agent lifecycle for AI agents
+# AI agent lifecycle and ownership
 
 [English guide](README.md) · [Nederlandse handleiding](README.nl.md)
