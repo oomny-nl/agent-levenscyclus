@@ -2,13 +2,13 @@
 
 # Wat gebeurt er als de eigenaar van een agent vertrekt?
 
-[English](README.md) · [Alle demo’s](https://github.com/oomny-nl/identity-2027/blob/main/README.nl.md)
+[English](README.md) · [Alle demo’s](https://github.com/oomny-nl/.github/blob/main/profile/README.nl.md)
 
 Sanne bevestigt dat zij eigenaar is van de assistent. Laat haar van team wisselen en daarna uit dienst gaan terwijl de agent werkt. Controleer de eerstvolgende handeling.
 
-[Bekijk de samenvatting · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.nl.mp4) · [Lees de stappen](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.nl.json)
+[Bekijk de samenvatting · 64 s](walkthroughs/agent-lifecycle.nl.mp4) · [Lees de stappen](walkthroughs/agent-lifecycle.nl.md)
 
-![De stappen van de lokale proef · agent-lifecycle](walkthrough.nl.gif)
+[![De stappen van de lokale proef · agent-lifecycle](walkthrough.nl.gif)](walkthroughs/agent-lifecycle.nl.mp4)
 
 ## In één minuut
 
@@ -29,8 +29,8 @@ logboek dat een auditor kan nalopen.
 
 Achter deze repo zit bijna acht jaar identitywerk voor de vier grote gemeenten: federatie,
 SCIM-provisioning en Keycloak als opvolger van Azure AD B2C (API-toegang sinds oktober 2026 in
-productie). Michael Owen Meijer ([Oomny B.V.](https://www.oomny.nl)) trekt dat werk in [drie
-demo's](https://github.com/oomny-nl) door naar AI-agents.
+productie). Michael Owen Meijer ([Oomny B.V.](https://www.oomny.nl)) trekt dat werk door naar
+[drie demo’s over AI-agents](https://github.com/oomny-nl/.github/blob/main/profile/README.nl.md).
 
 ## Identity governance voor agents
 

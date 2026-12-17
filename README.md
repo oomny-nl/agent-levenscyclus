@@ -2,13 +2,13 @@
 
 # What happens when the agent’s owner leaves?
 
-[Nederlands](README.nl.md) · [All demos](https://github.com/oomny-nl/identity-2027)
+[Nederlands](README.nl.md) · [All demos](https://github.com/oomny-nl)
 
 Sanne confirms ownership of an assistant. Move her to another team, then end her employment while the agent is working. Check the very next action.
 
-[Watch the summary · 64 s](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.en.mp4) · [Read the transcript](https://github.com/oomny-nl/identity-2027/blob/main/walkthroughs/agent-lifecycle.en.json)
+[Watch the summary · 64 s](walkthroughs/agent-lifecycle.en.mp4) · [Read the transcript](walkthroughs/agent-lifecycle.en.md)
 
-![Local outcomes in order · agent-lifecycle](walkthrough.en.gif)
+[![Local outcomes in order · agent-lifecycle](walkthrough.en.gif)](walkthroughs/agent-lifecycle.en.mp4)
 
 ## In one minute
 
@@ -30,14 +30,14 @@ one chained log an auditor can trace.
 Behind this repository are nearly eight years of identity work for the four largest Dutch
 municipalities: federation, SCIM provisioning and Keycloak as the successor to Azure AD B2C (API
 access in production since October 2026). Michael Owen Meijer ([Oomny B.V.](https://www.oomny.nl))
-extends that work to AI agents in [three demos](https://github.com/oomny-nl).
+extends that work to AI agents in [three agent demos](https://github.com/oomny-nl).
 
 ## Identity governance for agents
 
 This repository gives an AI agent the same identity governance as an employee: joiner-mover-leaver,
 recertification and ownership. A new agent (joiner) is provisioned through SCIM with a human owner,
 a purpose, an expiry date and a risk class. The owner recertifies it periodically and after every
-team change; without that confirmation (in the code: herbeoordeling) the agent does nothing. When
+team change. Until the owner confirms, the agent cannot act. When
 the owner changes teams (mover), the agent's access follows the new team. When the owner leaves
 (leaver), the agent is deactivated and loses its access; its registration and audit trail are
 kept. Everything it does and everything that happens to it is recorded in one verifiable log.
